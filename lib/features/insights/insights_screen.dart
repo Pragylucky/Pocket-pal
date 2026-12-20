@@ -29,17 +29,19 @@ class _InsightsScreenState extends State<InsightsScreen> {
     });
     try {
       final snapshot = await LedgerDatabase.instance.insightsForMonth(_month);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _snapshot = snapshot;
           _loading = false;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = 'Could not calculate local insights.';
           _loading = false;
         });
+      }
     }
   }
 
