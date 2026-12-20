@@ -69,4 +69,50 @@ void main() {
     expect(await ledger.monthSpent(month), spent);
     expect(await ledger.monthlyBudget(month), 300000);
   });
+
+  test('split bills count only your share and settle exact balances', () async {
+    final ledger = LedgerDatabase.instance;
+    final month = DateTime.now();
+    final before = await ledger.monthSpent(month);
+    final friend = await ledger.addPerson('Aarav');
+
+    final selfPaidId = await ledger.addSplitBill(
+      totalPaise: 10001,
+      categoryId: 'food',
+      method: 'UPI',
+      payerId: 'self',
+      shares: {'self': 5001, friend.id: 5000},
+      note: 'Dinner',
+    );
+    expect(await ledger.monthSpent(month), before + 5001);
+    expect((await ledger.friendBalances())[friend.id], 5000);
+    expect((await ledger.splitBills()).first.id, selfPaidId);
+
+    await ledger.addSettlement(
+      personId: friend.id,
+      amountPaise: 5000,
+      direction: 'received',
+    );
+    expect((await ledger.friendBalances())[friend.id], 0);
+
+    final friendPaidId = await ledger.addSplitBill(
+      totalPaise: 9000,
+      categoryId: 'travel',
+      method: 'Other',
+      payerId: friend.id,
+      shares: {'self': 4500, friend.id: 4500},
+      note: 'Cab',
+    );
+    expect(await ledger.monthSpent(month), before + 9501);
+    expect((await ledger.friendBalances())[friend.id], -4500);
+
+    final friendPaid = (await ledger.splitBills()).firstWhere(
+      (bill) => bill.id == friendPaidId,
+    );
+    await ledger.deleteExpense(friendPaid.transactionId);
+    expect(await ledger.monthSpent(month), before + 5001);
+    expect((await ledger.friendBalances())[friend.id], 0);
+    await ledger.restoreExpense(friendPaid.transactionId);
+    expect((await ledger.friendBalances())[friend.id], -4500);
+  });
 }

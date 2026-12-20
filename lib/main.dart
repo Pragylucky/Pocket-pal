@@ -619,11 +619,12 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
         }
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _saving = false;
           _error = 'Could not save locally. Try again.';
         });
+      }
     }
   }
 
@@ -823,11 +824,12 @@ class _AmountSheetState extends State<_AmountSheet> {
         Navigator.pop(context, true);
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _saving = false;
           _error = 'Could not save locally. Try again.';
         });
+      }
     }
   }
 

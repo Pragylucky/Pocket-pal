@@ -2,6 +2,8 @@ import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
+import 'splits.dart';
+
 const categories = <String, String>{
   'food': 'Food & drinks',
   'travel': 'Travel',
@@ -20,6 +22,8 @@ class ExpenseRecord {
     required this.occurredAt,
     this.note,
     this.rating,
+    this.splitBillId,
+    this.ownSharePaise,
   });
 
   final String id;
@@ -29,6 +33,9 @@ class ExpenseRecord {
   final DateTime occurredAt;
   final String? note;
   final String? rating;
+  final String? splitBillId;
+  final int? ownSharePaise;
+  int get displayedPaise => ownSharePaise ?? amountPaise;
 
   factory ExpenseRecord.fromRow(Map<String, Object?> row) => ExpenseRecord(
     id: row['id'] as String,
@@ -38,7 +45,36 @@ class ExpenseRecord {
     occurredAt: DateTime.parse(row['occurred_at'] as String).toLocal(),
     note: row['note'] as String?,
     rating: row['rating'] as String?,
+    splitBillId: row['split_bill_id'] as String?,
+    ownSharePaise: row['own_share_paise'] as int?,
   );
+}
+
+class PersonRecord {
+  const PersonRecord({required this.id, required this.name});
+  final String id;
+  final String name;
+}
+
+class SplitBillRecord {
+  const SplitBillRecord({
+    required this.id,
+    required this.transactionId,
+    required this.totalPaise,
+    required this.ownSharePaise,
+    required this.payerId,
+    required this.categoryId,
+    required this.occurredAt,
+    this.note,
+  });
+  final String id;
+  final String transactionId;
+  final int totalPaise;
+  final int ownSharePaise;
+  final String payerId;
+  final String categoryId;
+  final DateTime occurredAt;
+  final String? note;
 }
 
 class LedgerDatabase {
@@ -52,7 +88,7 @@ class LedgerDatabase {
     final location = path.join(await getDatabasesPath(), 'pocket_pal.db');
     _database = await openDatabase(
       location,
-      version: 2,
+      version: 3,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onUpgrade: (db, oldVersion, _) async {
         if (oldVersion < 2) {
@@ -63,6 +99,20 @@ class LedgerDatabase {
               updated_at TEXT NOT NULL
             )
           ''');
+        }
+        if (oldVersion < 3) {
+          final now = DateTime.now().toUtc().toIso8601String();
+          await db.insert('accounts', {
+            'id': 'external',
+            'name': 'Paid by someone else',
+            'kind': 'other',
+            'created_at': now,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
+          await db.insert('people', {
+            'id': 'self',
+            'name': 'You',
+            'created_at': now,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
         }
       },
       onCreate: (db, _) async {
@@ -154,6 +204,17 @@ class LedgerDatabase {
           'kind': 'other',
           'created_at': DateTime.now().toUtc().toIso8601String(),
         });
+        await db.insert('accounts', {
+          'id': 'external',
+          'name': 'Paid by someone else',
+          'kind': 'other',
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+        });
+        await db.insert('people', {
+          'id': 'self',
+          'name': 'You',
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+        });
         var order = 0;
         for (final entry in categories.entries) {
           await db.insert('categories', {
@@ -224,6 +285,189 @@ class LedgerDatabase {
     return id;
   }
 
+  Future<PersonRecord> addPerson(String name) async {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty || cleanName.length > 80) {
+      throw ArgumentError('Enter a name under 80 characters');
+    }
+    final person = PersonRecord(id: _uuid.v4(), name: cleanName);
+    final db = await database;
+    await db.insert('people', {
+      'id': person.id,
+      'name': person.name,
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+    });
+    return person;
+  }
+
+  Future<List<PersonRecord>> people() async {
+    final db = await database;
+    final rows = await db.query(
+      'people',
+      columns: ['id', 'name'],
+      where: 'id != ?',
+      whereArgs: ['self'],
+      orderBy: 'name COLLATE NOCASE',
+    );
+    return rows
+        .map(
+          (row) => PersonRecord(
+            id: row['id'] as String,
+            name: row['name'] as String,
+          ),
+        )
+        .toList();
+  }
+
+  /// Stores a bill, payer, and every share atomically. The source transaction
+  /// records who actually paid; monthly spending uses only the self share.
+  Future<String> addSplitBill({
+    required int totalPaise,
+    required String categoryId,
+    required String method,
+    required String payerId,
+    required Map<String, int> shares,
+    String? note,
+  }) async {
+    validateShares(totalPaise: totalPaise, payerId: payerId, shares: shares);
+    if (!categories.containsKey(categoryId) ||
+        !{'UPI', 'Card', 'Cash', 'Other'}.contains(method)) {
+      throw ArgumentError('Invalid split category or payment method');
+    }
+    final db = await database;
+    final billId = _uuid.v4();
+    final transactionId = _uuid.v4();
+    final now = DateTime.now().toUtc().toIso8601String();
+    await db.transaction((txn) async {
+      final ids = shares.keys.toList();
+      final placeholders = List.filled(ids.length, '?').join(',');
+      final found = await txn.rawQuery(
+        'SELECT id FROM people WHERE id IN ($placeholders)',
+        ids,
+      );
+      if (found.length != ids.length) {
+        throw ArgumentError('A split participant was not found');
+      }
+      await txn.insert('transactions', {
+        'id': transactionId,
+        'kind': 'expense',
+        'amount_paise': totalPaise,
+        'account_id': payerId == 'self' ? 'local' : 'external',
+        'category_id': categoryId,
+        'payment_method': method,
+        'note': note?.trim().isEmpty == true ? null : note?.trim(),
+        'occurred_at': now,
+        'created_at': now,
+        'updated_at': now,
+      });
+      await txn.insert('split_bills', {
+        'id': billId,
+        'transaction_id': transactionId,
+        'paid_by_person_id': payerId,
+        'created_at': now,
+      });
+      for (final entry in shares.entries) {
+        await txn.insert('split_shares', {
+          'bill_id': billId,
+          'person_id': entry.key,
+          'amount_paise': entry.value,
+        });
+      }
+    });
+    return billId;
+  }
+
+  Future<List<SplitBillRecord>> splitBills() async {
+    final db = await database;
+    final rows = await db.rawQuery('''
+      SELECT b.id, b.transaction_id, b.paid_by_person_id,
+             t.amount_paise, t.category_id, t.note, t.occurred_at,
+             s.amount_paise AS own_share_paise
+      FROM split_bills b
+      JOIN transactions t ON t.id = b.transaction_id
+      JOIN split_shares s ON s.bill_id = b.id AND s.person_id = 'self'
+      WHERE t.deleted_at IS NULL
+      ORDER BY t.occurred_at DESC, t.created_at DESC
+    ''');
+    return rows
+        .map(
+          (row) => SplitBillRecord(
+            id: row['id'] as String,
+            transactionId: row['transaction_id'] as String,
+            totalPaise: row['amount_paise'] as int,
+            ownSharePaise: row['own_share_paise'] as int,
+            payerId: row['paid_by_person_id'] as String? ?? 'self',
+            categoryId: row['category_id'] as String,
+            note: row['note'] as String?,
+            occurredAt: DateTime.parse(row['occurred_at'] as String).toLocal(),
+          ),
+        )
+        .toList();
+  }
+
+  /// Positive means they owe you; negative means you owe them.
+  Future<Map<String, int>> friendBalances() async {
+    final db = await database;
+    final balances = <String, int>{};
+    final rows = await db.rawQuery('''
+      SELECT COALESCE(b.paid_by_person_id, 'self') AS payer_id,
+             s.person_id, s.amount_paise
+      FROM split_bills b
+      JOIN transactions t ON t.id = b.transaction_id
+      JOIN split_shares s ON s.bill_id = b.id
+      WHERE t.deleted_at IS NULL
+    ''');
+    for (final row in rows) {
+      final payer = row['payer_id'] as String;
+      final person = row['person_id'] as String;
+      final share = row['amount_paise'] as int;
+      if (payer == 'self' && person != 'self') {
+        balances.update(
+          person,
+          (value) => value + share,
+          ifAbsent: () => share,
+        );
+      } else if (payer != 'self' && person == 'self') {
+        balances.update(
+          payer,
+          (value) => value - share,
+          ifAbsent: () => -share,
+        );
+      }
+    }
+    final settlements = await db.query(
+      'settlements',
+      columns: ['person_id', 'amount_paise', 'direction'],
+    );
+    for (final row in settlements) {
+      final person = row['person_id'] as String;
+      final amount = row['amount_paise'] as int;
+      final delta = row['direction'] == 'received' ? -amount : amount;
+      balances.update(person, (value) => value + delta, ifAbsent: () => delta);
+    }
+    return balances;
+  }
+
+  Future<void> addSettlement({
+    required String personId,
+    required int amountPaise,
+    required String direction,
+  }) async {
+    if (personId == 'self' ||
+        amountPaise <= 0 ||
+        !{'received', 'paid'}.contains(direction)) {
+      throw ArgumentError('Invalid settlement');
+    }
+    final db = await database;
+    await db.insert('settlements', {
+      'id': _uuid.v4(),
+      'person_id': personId,
+      'amount_paise': amountPaise,
+      'direction': direction,
+      'occurred_at': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
   Future<void> updateExpense({
     required String id,
     required int amountPaise,
@@ -237,6 +481,16 @@ class LedgerDatabase {
       throw ArgumentError('Invalid expense');
     }
     final db = await database;
+    final linkedBill = await db.query(
+      'split_bills',
+      columns: ['id'],
+      where: 'transaction_id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (linkedBill.isNotEmpty) {
+      throw StateError('Edit the split bill and its shares together');
+    }
     final changed = await db.update(
       'transactions',
       {
@@ -299,8 +553,12 @@ class LedgerDatabase {
     final db = await database;
     final rows = await db.rawQuery(
       '''
-      SELECT t.*, r.rating FROM transactions t
+      SELECT t.*, r.rating, b.id AS split_bill_id,
+             s.amount_paise AS own_share_paise
+      FROM transactions t
       LEFT JOIN reflections r ON r.transaction_id = t.id
+      LEFT JOIN split_bills b ON b.transaction_id = t.id
+      LEFT JOIN split_shares s ON s.bill_id = b.id AND s.person_id = 'self'
       WHERE t.kind = 'expense' AND t.deleted_at IS NULL
       ORDER BY t.occurred_at DESC, t.created_at DESC LIMIT ?
     ''',
@@ -315,9 +573,15 @@ class LedgerDatabase {
     final end = DateTime(month.year, month.month + 1).toUtc().toIso8601String();
     final rows = await db.rawQuery(
       '''
-      SELECT COALESCE(SUM(amount_paise), 0) AS total FROM transactions
-      WHERE kind = 'expense' AND deleted_at IS NULL
-        AND occurred_at >= ? AND occurred_at < ?
+      SELECT COALESCE(SUM(
+        CASE WHEN b.id IS NULL THEN t.amount_paise
+             ELSE COALESCE(s.amount_paise, 0) END
+      ), 0) AS total
+      FROM transactions t
+      LEFT JOIN split_bills b ON b.transaction_id = t.id
+      LEFT JOIN split_shares s ON s.bill_id = b.id AND s.person_id = 'self'
+      WHERE t.kind = 'expense' AND t.deleted_at IS NULL
+        AND t.occurred_at >= ? AND t.occurred_at < ?
     ''',
       [start, end],
     );
