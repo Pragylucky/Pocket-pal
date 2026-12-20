@@ -340,12 +340,11 @@ class LedgerDatabase {
     final now = DateTime.now().toUtc().toIso8601String();
     await db.transaction((txn) async {
       final ids = shares.keys.toList();
-      final placeholders = List.filled(ids.length, '?').join(',');
-      final found = await txn.rawQuery(
-        'SELECT id FROM people WHERE id IN ($placeholders)',
-        ids,
-      );
-      if (found.length != ids.length) {
+      final known = (await txn.query(
+        'people',
+        columns: ['id'],
+      )).map((row) => row['id'] as String).toSet();
+      if (ids.any((id) => !known.contains(id))) {
         throw ArgumentError('A split participant was not found');
       }
       await txn.insert('transactions', {
@@ -366,13 +365,15 @@ class LedgerDatabase {
         'paid_by_person_id': payerId,
         'created_at': now,
       });
+      final batch = txn.batch();
       for (final entry in shares.entries) {
-        await txn.insert('split_shares', {
+        batch.insert('split_shares', {
           'bill_id': billId,
           'person_id': entry.key,
           'amount_paise': entry.value,
         });
       }
+      await batch.commit(noResult: true);
     });
     return billId;
   }

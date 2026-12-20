@@ -4,7 +4,7 @@ A free, open-source, offline-first spending companion for Android and iOS. Built
 
 ## Current status
 
-This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, and optional post-purchase reflection with reason tags. Splits, import/export, themes, the full Pip animation system, and curated offers are still in development. Do not rely on this build as your only copy of important financial records; backup and restore are not implemented yet.
+This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, and local friend splits with equal/custom shares and settlements. Import/export, themes, the full Pip animation system, and curated offers are still in development. Do not rely on this build as your only copy of important financial records; backup and restore are not implemented yet.
 
 The approved visual and motion prototypes are being translated into native app components. The small Pip face on the current Today screen is temporary; the articulated character is a later milestone.
 
@@ -26,7 +26,7 @@ The initial project was generated with Flutter 3.50.3. Android and iOS folders a
 
 ## Roadmap
 
-1. Complete unlimited local splits and settlements with exact paise reconciliation.
+1. Add split editing, group organization, and a fuller activity view.
 2. Add insights, theme tokens, Pip personalities and motion controls.
 3. Add sourced offline facts, verified student deals, CSV import, backup and restore.
 4. Test accessibility, performance, migrations, and release builds on real Android and iOS devices.

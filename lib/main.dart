@@ -3,12 +3,8 @@ import 'package:flutter/services.dart';
 
 import 'data/ledger_database.dart';
 import 'data/money.dart';
-
-const ink = Color(0xFF30263E);
-const violet = Color(0xFF7051B5);
-const lavender = Color(0xFFEDE4FA);
-const paper = Color(0xFFFAF6F2);
-const muted = Color(0xFF766D7C);
+import 'design/palette.dart';
+import 'features/splits/splits_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -109,6 +105,14 @@ class _TodayScreenState extends State<TodayScreen> {
     await _refresh();
   }
 
+  Future<void> _openSplits() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const SplitsScreen()),
+    );
+    await _refresh();
+  }
+
   Future<void> _addIncome() async {
     final saved = await showModalBottomSheet<bool>(
       context: context,
@@ -182,11 +186,11 @@ class _TodayScreenState extends State<TodayScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 110),
           children: [
-            const Row(
+            Row(
               children: [
-                Text('✦', style: TextStyle(fontSize: 27, color: violet)),
-                SizedBox(width: 7),
-                Text(
+                const Text('✦', style: TextStyle(fontSize: 27, color: violet)),
+                const SizedBox(width: 7),
+                const Text(
                   'pocket pal',
                   style: TextStyle(
                     fontSize: 22,
@@ -194,15 +198,11 @@ class _TodayScreenState extends State<TodayScreen> {
                     letterSpacing: -1.2,
                   ),
                 ),
-                Spacer(),
-                Text(
-                  'OFFLINE & YOURS',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    color: violet,
-                    letterSpacing: 1,
-                  ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: _openSplits,
+                  icon: const Icon(Icons.group_outlined, size: 19),
+                  label: const Text('Splits'),
                 ),
               ],
             ),
@@ -521,22 +521,23 @@ class _ExpenseTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '${categories[expense.categoryId]} · ${expense.method}',
+                  '${categories[expense.categoryId]} · ${expense.splitBillId == null ? expense.method : 'Your share'}',
                   style: const TextStyle(color: muted, fontSize: 12),
                 ),
               ],
             ),
           ),
           Text(
-            '-${formatPaise(expense.amountPaise)}',
+            '-${formatPaise(expense.displayedPaise)}',
             style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
           ),
           PopupMenuButton<String>(
             tooltip: 'Expense options',
             onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'edit', child: Text('Edit')),
-              PopupMenuItem(value: 'delete', child: Text('Delete')),
+            itemBuilder: (_) => [
+              if (expense.splitBillId == null)
+                const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              const PopupMenuItem(value: 'delete', child: Text('Delete')),
             ],
           ),
         ],
