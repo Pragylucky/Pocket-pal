@@ -115,4 +115,30 @@ void main() {
     await ledger.restoreExpense(friendPaid.transactionId);
     expect((await ledger.friendBalances())[friend.id], -4500);
   });
+
+  test('insights count only explicit ratings and exact own spending', () async {
+    final ledger = LedgerDatabase.instance;
+    final month = DateTime.now();
+    final before = await ledger.insightsForMonth(month);
+    final id = await ledger.addExpense(
+      amountPaise: 2500,
+      categoryId: 'food',
+      method: 'Cash',
+    );
+    final unrated = await ledger.insightsForMonth(month);
+    expect(unrated.expenseEntries, before.expenseEntries + 1);
+    expect(unrated.ratedEntries, before.ratedEntries);
+    expect(
+      unrated.spentByCategory['food'],
+      (before.spentByCategory['food'] ?? 0) + 2500,
+    );
+
+    await ledger.rateExpense(id, 'regret', reasonTag: 'stress');
+    final rated = await ledger.insightsForMonth(month);
+    expect(rated.ratedEntries, before.ratedEntries + 1);
+    expect(
+      rated.regretReasons['stress'],
+      (before.regretReasons['stress'] ?? 0) + 1,
+    );
+  });
 }

@@ -1,0 +1,389 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/ledger_database.dart';
+import '../../data/money.dart';
+import '../../design/palette.dart';
+
+class InsightsScreen extends StatefulWidget {
+  const InsightsScreen({super.key});
+  @override
+  State<InsightsScreen> createState() => _InsightsScreenState();
+}
+
+class _InsightsScreenState extends State<InsightsScreen> {
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  InsightsSnapshot? _snapshot;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final snapshot = await LedgerDatabase.instance.insightsForMonth(_month);
+      if (mounted)
+        setState(() {
+          _snapshot = snapshot;
+          _loading = false;
+        });
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _error = 'Could not calculate local insights.';
+          _loading = false;
+        });
+    }
+  }
+
+  void _changeMonth(int offset) {
+    final next = DateTime(_month.year, _month.month + offset);
+    final now = DateTime.now();
+    if (next.isAfter(DateTime(now.year, now.month))) return;
+    setState(() => _month = next);
+    _load();
+  }
+
+  String get _monthLabel {
+    const names = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    return '${names[_month.month - 1]} ${_month.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final snapshot = _snapshot;
+    final categoriesSorted = snapshot?.spentByCategory.entries.toList() ?? [];
+    categoriesSorted.sort((a, b) => b.value.compareTo(a.value));
+    final maxCategory = categoriesSorted.isEmpty
+        ? 1
+        : categoriesSorted.first.value.clamp(1, 1 << 60);
+    final repeatReasons =
+        snapshot?.regretReasons.entries.where((e) => e.value >= 2).toList() ??
+        [];
+    final isCurrentMonth =
+        _month.year == DateTime.now().year &&
+        _month.month == DateTime.now().month;
+    return Scaffold(
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(22, 17, 22, 55),
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    tooltip: 'Back',
+                  ),
+                  const SizedBox(width: 4),
+                  const Text(
+                    'pocket pal',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -1,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 29),
+              const Text(
+                'A CLEARER PICTURE',
+                style: TextStyle(
+                  color: violet,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
+                ),
+              ),
+              const SizedBox(height: 7),
+              const Text(
+                'Notice your\npatterns.',
+                style: TextStyle(
+                  color: ink,
+                  fontSize: 42,
+                  height: 1.02,
+                  letterSpacing: -2,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: () => _changeMonth(-1),
+                    icon: const Icon(Icons.chevron_left_rounded),
+                    tooltip: 'Previous month',
+                  ),
+                  Expanded(
+                    child: Text(
+                      _monthLabel,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: isCurrentMonth ? null : () => _changeMonth(1),
+                    icon: const Icon(Icons.chevron_right_rounded),
+                    tooltip: 'Next month',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (_error != null)
+                Text(_error!, style: const TextStyle(color: Colors.red))
+              else if (_loading)
+                const Center(child: CircularProgressIndicator())
+              else if (snapshot != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(23),
+                  decoration: BoxDecoration(
+                    color: ink,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'REFLECTION CHECK-IN',
+                        style: TextStyle(
+                          color: Color(0xFFD6C6EC),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '${snapshot.ratedEntries} of ${snapshot.expenseEntries}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 31,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      const Text(
+                        'purchases rated this month',
+                        style: TextStyle(color: Color(0xFFE1D7ED)),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Unrated purchases are never counted as regret.',
+                        style: TextStyle(
+                          color: Color(0xFFCDBEDC),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 23),
+                const Text(
+                  'Where it went',
+                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: categoriesSorted.isEmpty
+                      ? const Text(
+                          'No spending here yet.',
+                          style: TextStyle(color: muted),
+                        )
+                      : Column(
+                          children: [
+                            for (final entry in categoriesSorted)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 14),
+                                child: Column(
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            categories[entry.key] ?? entry.key,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                        Text(
+                                          formatPaise(entry.value),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 7),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(100),
+                                      child: LinearProgressIndicator(
+                                        value: entry.value / maxCategory,
+                                        minHeight: 8,
+                                        color: violet,
+                                        backgroundColor: lavender,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+                const SizedBox(height: 23),
+                const Text(
+                  'How it felt',
+                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: snapshot.ratedEntries == 0
+                      ? const Text(
+                          'Rate a purchase to see this view.',
+                          style: TextStyle(color: muted),
+                        )
+                      : Column(
+                          children: [
+                            _ratingRow(
+                              'Worth it',
+                              snapshot.ratings['worth'] ?? 0,
+                              const Color(0xFF4C9D82),
+                            ),
+                            _ratingRow(
+                              'Neutral',
+                              snapshot.ratings['neutral'] ?? 0,
+                              const Color(0xFF9B8BB3),
+                            ),
+                            _ratingRow(
+                              'Regret / impulse',
+                              snapshot.ratings['regret'] ?? 0,
+                              const Color(0xFFE39C84),
+                            ),
+                          ],
+                        ),
+                ),
+                const SizedBox(height: 23),
+                const Text(
+                  'Repeat regret triggers',
+                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'A trigger appears after at least two rated regrets share a reason.',
+                  style: TextStyle(color: muted, fontSize: 13),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: lavender,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: repeatReasons.isEmpty
+                      ? const Text(
+                          'No repeat trigger yet. One purchase is not a pattern.',
+                          style: TextStyle(color: ink),
+                        )
+                      : Column(
+                          children: [
+                            for (final entry in repeatReasons)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _reasonLabel(entry.key),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${entry.value} regrets',
+                                      style: const TextStyle(
+                                        color: violet,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _ratingRow(String label, int count, Color color) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+        Text('$count', style: const TextStyle(fontWeight: FontWeight.w900)),
+      ],
+    ),
+  );
+
+  String _reasonLabel(String tag) =>
+      const {
+        'impulse': 'Impulse',
+        'stress': 'Stress',
+        'friends': 'Friends',
+        'needed': 'Needed it',
+        'value': 'Good value',
+      }[tag] ??
+      tag;
+}

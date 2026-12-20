@@ -77,6 +77,21 @@ class SplitBillRecord {
   final String? note;
 }
 
+class InsightsSnapshot {
+  const InsightsSnapshot({
+    required this.expenseEntries,
+    required this.ratedEntries,
+    required this.spentByCategory,
+    required this.ratings,
+    required this.regretReasons,
+  });
+  final int expenseEntries;
+  final int ratedEntries;
+  final Map<String, int> spentByCategory;
+  final Map<String, int> ratings;
+  final Map<String, int> regretReasons;
+}
+
 class LedgerDatabase {
   LedgerDatabase._();
   static final LedgerDatabase instance = LedgerDatabase._();
@@ -602,6 +617,75 @@ class LedgerDatabase {
       [start, end],
     );
     return rows.first['total'] as int;
+  }
+
+  Future<InsightsSnapshot> insightsForMonth(DateTime month) async {
+    final db = await database;
+    final start = DateTime(month.year, month.month).toUtc().toIso8601String();
+    final end = DateTime(month.year, month.month + 1).toUtc().toIso8601String();
+    final categoryRows = await db.rawQuery(
+      '''
+      SELECT t.category_id,
+             COUNT(*) AS entry_count,
+             COALESCE(SUM(
+               CASE WHEN b.id IS NULL THEN t.amount_paise
+                    ELSE COALESCE(s.amount_paise, 0) END
+             ), 0) AS spent_paise
+      FROM transactions t
+      LEFT JOIN split_bills b ON b.transaction_id = t.id
+      LEFT JOIN split_shares s ON s.bill_id = b.id AND s.person_id = 'self'
+      WHERE t.kind = 'expense' AND t.deleted_at IS NULL
+        AND t.occurred_at >= ? AND t.occurred_at < ?
+      GROUP BY t.category_id
+    ''',
+      [start, end],
+    );
+    final ratingRows = await db.rawQuery(
+      '''
+      SELECT r.rating, COUNT(*) AS entry_count
+      FROM reflections r
+      JOIN transactions t ON t.id = r.transaction_id
+      WHERE t.kind = 'expense' AND t.deleted_at IS NULL
+        AND t.occurred_at >= ? AND t.occurred_at < ?
+      GROUP BY r.rating
+    ''',
+      [start, end],
+    );
+    final reasonRows = await db.rawQuery(
+      '''
+      SELECT r.reason_tag, COUNT(*) AS entry_count
+      FROM reflections r
+      JOIN transactions t ON t.id = r.transaction_id
+      WHERE t.kind = 'expense' AND t.deleted_at IS NULL
+        AND t.occurred_at >= ? AND t.occurred_at < ?
+        AND r.rating = 'regret' AND r.reason_tag IS NOT NULL
+      GROUP BY r.reason_tag
+      ORDER BY entry_count DESC, r.reason_tag
+    ''',
+      [start, end],
+    );
+    return InsightsSnapshot(
+      expenseEntries: categoryRows.fold<int>(
+        0,
+        (sum, row) => sum + (row['entry_count'] as int),
+      ),
+      ratedEntries: ratingRows.fold<int>(
+        0,
+        (sum, row) => sum + (row['entry_count'] as int),
+      ),
+      spentByCategory: {
+        for (final row in categoryRows)
+          row['category_id'] as String: row['spent_paise'] as int,
+      },
+      ratings: {
+        for (final row in ratingRows)
+          row['rating'] as String: row['entry_count'] as int,
+      },
+      regretReasons: {
+        for (final row in reasonRows)
+          row['reason_tag'] as String: row['entry_count'] as int,
+      },
+    );
   }
 
   String _monthKey(DateTime month) =>

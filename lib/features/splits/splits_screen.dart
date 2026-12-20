@@ -39,11 +39,12 @@ class _SplitsScreenState extends State<SplitsScreen> {
         _error = null;
       });
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _loading = false;
           _error = 'Could not load splits. Pull down to retry.';
         });
+      }
     }
   }
 
@@ -57,10 +58,11 @@ class _SplitsScreenState extends State<SplitsScreen> {
       await LedgerDatabase.instance.addPerson(name);
       await _refresh();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not add this friend.')),
         );
+      }
     }
   }
 
@@ -502,8 +504,9 @@ class _AddFriendDialogState extends State<_AddFriendDialog> {
       ),
       FilledButton(
         onPressed: () {
-          if (_name.text.trim().isNotEmpty)
+          if (_name.text.trim().isNotEmpty) {
             Navigator.pop(context, _name.text.trim());
+          }
         },
         child: const Text('Add friend'),
       ),
@@ -607,11 +610,12 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
       );
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _saving = false;
           _error = 'Could not save the split locally.';
         });
+      }
     }
   }
 
@@ -694,10 +698,11 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
                       onSelected: (yes) => setState(() {
                         if (yes) {
                           _selected.add(person.id);
-                          if (_customMode)
+                          if (_customMode) {
                             _custom[person.id] = TextEditingController(
                               text: '0',
                             );
+                          }
                         } else {
                           _selected.remove(person.id);
                           _custom.remove(person.id)?.dispose();
@@ -876,11 +881,12 @@ class _SettlementSheetState extends State<_SettlementSheet> {
       );
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _saving = false;
           _error = 'Could not record the settlement.';
         });
+      }
     }
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'data/ledger_database.dart';
 import 'data/money.dart';
 import 'design/palette.dart';
+import 'features/insights/insights_screen.dart';
 import 'features/splits/splits_screen.dart';
 
 void main() {
@@ -113,6 +114,14 @@ class _TodayScreenState extends State<TodayScreen> {
     await _refresh();
   }
 
+  Future<void> _openInsights() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const InsightsScreen()),
+    );
+    await _refresh();
+  }
+
   Future<void> _addIncome() async {
     final saved = await showModalBottomSheet<bool>(
       context: context,
@@ -199,6 +208,11 @@ class _TodayScreenState extends State<TodayScreen> {
                   ),
                 ),
                 const Spacer(),
+                IconButton(
+                  onPressed: _openInsights,
+                  tooltip: 'Insights',
+                  icon: const Icon(Icons.insights_rounded),
+                ),
                 TextButton.icon(
                   onPressed: _openSplits,
                   icon: const Icon(Icons.group_outlined, size: 19),
