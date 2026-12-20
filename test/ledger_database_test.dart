@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pal/data/ledger_database.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -60,7 +59,11 @@ void main() {
     final month = DateTime.now();
     final spent = await ledger.monthSpent(month);
     final income = await ledger.monthIncome(month);
-    await ledger.addIncome(amountPaise: 500000, method: 'UPI', note: 'Allowance');
+    await ledger.addIncome(
+      amountPaise: 500000,
+      method: 'UPI',
+      note: 'Allowance',
+    );
     await ledger.setMonthlyBudget(month, 300000);
     expect(await ledger.monthIncome(month), income + 500000);
     expect(await ledger.monthSpent(month), spent);

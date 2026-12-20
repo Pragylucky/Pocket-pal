@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'data/ledger_database.dart';
@@ -55,8 +55,12 @@ class _TodayScreenState extends State<TodayScreen> {
       final expenses = await LedgerDatabase.instance.expenses(limit: 30);
       final spent = await LedgerDatabase.instance.monthSpent(DateTime.now());
       final income = await LedgerDatabase.instance.monthIncome(DateTime.now());
-      final budget = await LedgerDatabase.instance.monthlyBudget(DateTime.now());
-      if (!mounted) return;
+      final budget = await LedgerDatabase.instance.monthlyBudget(
+        DateTime.now(),
+      );
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _expenses = expenses;
         _monthSpent = spent;
@@ -66,7 +70,9 @@ class _TodayScreenState extends State<TodayScreen> {
         _error = null;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _loading = false;
         _error = 'Could not open local data. Pull down to retry.';
@@ -84,9 +90,13 @@ class _TodayScreenState extends State<TodayScreen> {
       ),
       builder: (_) => const AddExpenseSheet(),
     );
-    if (!mounted || id == null) return;
+    if (!mounted || id == null) {
+      return;
+    }
     await _refresh();
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     HapticFeedback.lightImpact();
     await showModalBottomSheet<void>(
       context: context,
@@ -109,7 +119,9 @@ class _TodayScreenState extends State<TodayScreen> {
       ),
       builder: (_) => const IncomeSheet(),
     );
-    if (saved == true) await _refresh();
+    if (saved == true) {
+      await _refresh();
+    }
   }
 
   Future<void> _setBudget() async {
@@ -122,7 +134,9 @@ class _TodayScreenState extends State<TodayScreen> {
       ),
       builder: (_) => BudgetSheet(currentPaise: _monthlyBudget),
     );
-    if (saved == true) await _refresh();
+    if (saved == true) {
+      await _refresh();
+    }
   }
 
   Future<void> _editExpense(ExpenseRecord expense) async {
@@ -135,23 +149,29 @@ class _TodayScreenState extends State<TodayScreen> {
       ),
       builder: (_) => AddExpenseSheet(existing: expense),
     );
-    if (changed == true) await _refresh();
+    if (changed == true) {
+      await _refresh();
+    }
   }
 
   Future<void> _deleteExpense(ExpenseRecord expense) async {
     await LedgerDatabase.instance.deleteExpense(expense.id);
     await _refresh();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('Expense removed'),
-      action: SnackBarAction(
-        label: 'Undo',
-        onPressed: () async {
-          await LedgerDatabase.instance.restoreExpense(expense.id);
-          await _refresh();
-        },
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Expense removed'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            await LedgerDatabase.instance.restoreExpense(expense.id);
+            await _refresh();
+          },
+        ),
       ),
-    ));
+    );
   }
 
   @override
@@ -162,79 +182,231 @@ class _TodayScreenState extends State<TodayScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 110),
           children: [
-            const Row(children: [
-              Text('✦', style: TextStyle(fontSize: 27, color: violet)),
-              SizedBox(width: 7),
-              Text('pocket pal', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -1.2)),
-              Spacer(),
-              Text('OFFLINE & YOURS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: violet, letterSpacing: 1)),
-            ]),
+            const Row(
+              children: [
+                Text('✦', style: TextStyle(fontSize: 27, color: violet)),
+                SizedBox(width: 7),
+                Text(
+                  'pocket pal',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -1.2,
+                  ),
+                ),
+                Spacer(),
+                Text(
+                  'OFFLINE & YOURS',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    color: violet,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 39),
-            const Text('YOUR MONEY, YOUR MOOD', style: TextStyle(color: violet, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 2)),
+            const Text(
+              'YOUR MONEY, YOUR MOOD',
+              style: TextStyle(
+                color: violet,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 2,
+              ),
+            ),
             const SizedBox(height: 8),
-            const Text('Make room for\nwhat matters.', style: TextStyle(color: ink, fontSize: 43, height: 1.02, letterSpacing: -2.4, fontWeight: FontWeight.w900)),
+            const Text(
+              'Make room for\nwhat matters.',
+              style: TextStyle(
+                color: ink,
+                fontSize: 43,
+                height: 1.02,
+                letterSpacing: -2.4,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
             const SizedBox(height: 28),
             Container(
               padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(30)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('SPENT THIS MONTH', style: TextStyle(color: Color(0xFFD6C6EC), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.7)),
-                const SizedBox(height: 13),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  child: Text(_loading ? '…' : formatPaise(_monthSpent), key: ValueKey(_monthSpent), style: const TextStyle(color: Colors.white, fontSize: 42, letterSpacing: -2, fontWeight: FontWeight.w900)),
-                ),
-                const SizedBox(height: 6),
-                const Text('A clear view, without the guilt trip.', style: TextStyle(color: Color(0xFFE2D8EE), fontSize: 14)),
-                const SizedBox(height: 20),
-                const Divider(color: Color(0xFF635873)),
-                const SizedBox(height: 9),
-                Row(children: [
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('MONEY IN', style: TextStyle(color: Color(0xFFD6C6EC), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
-                    const SizedBox(height: 4),
-                    Text(formatPaise(_monthIncome), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                  ])),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(_monthlyBudget == null ? 'BUDGET' : 'BUDGET LEFT', style: const TextStyle(color: Color(0xFFD6C6EC), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
-                    const SizedBox(height: 4),
-                    Text(_monthlyBudget == null ? 'Not set' : formatPaise(_monthlyBudget! - _monthSpent), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                  ])),
-                ]),
-              ]),
+              decoration: BoxDecoration(
+                color: ink,
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'SPENT THIS MONTH',
+                    style: TextStyle(
+                      color: Color(0xFFD6C6EC),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.7,
+                    ),
+                  ),
+                  const SizedBox(height: 13),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    child: Text(
+                      _loading ? '…' : formatPaise(_monthSpent),
+                      key: ValueKey(_monthSpent),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 42,
+                        letterSpacing: -2,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'A clear view, without the guilt trip.',
+                    style: TextStyle(color: Color(0xFFE2D8EE), fontSize: 14),
+                  ),
+                  const SizedBox(height: 20),
+                  const Divider(color: Color(0xFF635873)),
+                  const SizedBox(height: 9),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'MONEY IN',
+                              style: TextStyle(
+                                color: Color(0xFFD6C6EC),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              formatPaise(_monthIncome),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _monthlyBudget == null ? 'BUDGET' : 'BUDGET LEFT',
+                              style: const TextStyle(
+                                color: Color(0xFFD6C6EC),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _monthlyBudget == null
+                                  ? 'Not set'
+                                  : formatPaise(_monthlyBudget! - _monthSpent),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: OutlinedButton.icon(
-                onPressed: _setBudget,
-                icon: const Icon(Icons.tune_rounded, size: 17),
-                label: Text(_monthlyBudget == null ? 'Set budget' : 'Edit budget'),
-              )),
-              const SizedBox(width: 9),
-              Expanded(child: OutlinedButton.icon(
-                onPressed: _addIncome,
-                icon: const Icon(Icons.add_rounded, size: 17),
-                label: const Text('Money in'),
-              )),
-            ]),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _setBudget,
+                    icon: const Icon(Icons.tune_rounded, size: 17),
+                    label: Text(
+                      _monthlyBudget == null ? 'Set budget' : 'Edit budget',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _addIncome,
+                    icon: const Icon(Icons.add_rounded, size: 17),
+                    label: const Text('Money in'),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(17),
-              decoration: BoxDecoration(color: lavender, borderRadius: BorderRadius.circular(23)),
-              child: const Row(children: [
-                Text('◕ ᴗ ◕', style: TextStyle(color: violet, fontSize: 22, fontWeight: FontWeight.w900)),
-                SizedBox(width: 15),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Pip is studying 📚', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-                  Text('“Shhh… one tiny deadline!”', style: TextStyle(color: muted, fontSize: 13)),
-                ])),
-              ]),
+              decoration: BoxDecoration(
+                color: lavender,
+                borderRadius: BorderRadius.circular(23),
+              ),
+              child: const Row(
+                children: [
+                  Text(
+                    '◕ ᴗ ◕',
+                    style: TextStyle(
+                      color: violet,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  SizedBox(width: 15),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pip is studying 📚',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          '“Shhh… one tiny deadline!”',
+                          style: TextStyle(color: muted, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 33),
-            Row(children: [
-              const Expanded(child: Text('Recent spending', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: -.7))),
-              Text('${_expenses.length} entries', style: const TextStyle(color: muted, fontSize: 13)),
-            ]),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Recent spending',
+                    style: TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -.7,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${_expenses.length} entries',
+                  style: const TextStyle(color: muted, fontSize: 13),
+                ),
+              ],
+            ),
             const SizedBox(height: 14),
             if (_error != null)
               Text(_error!, style: const TextStyle(color: Colors.red))
@@ -243,19 +415,36 @@ class _TodayScreenState extends State<TodayScreen> {
             else if (_expenses.isEmpty)
               Container(
                 padding: const EdgeInsets.all(27),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25)),
-                child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('A fresh start ✨', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-                  SizedBox(height: 6),
-                  Text('Log your first expense. No account or bank connection needed.', style: TextStyle(color: muted)),
-                ]),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(25),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'A fresh start ✨',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    SizedBox(height: 6),
+                    Text(
+                      'Log your first expense. No account or bank connection needed.',
+                      style: TextStyle(color: muted),
+                    ),
+                  ],
+                ),
               )
             else
-              ..._expenses.map((expense) => _ExpenseTile(
-                expense: expense,
-                onEdit: () => _editExpense(expense),
-                onDelete: () => _deleteExpense(expense),
-              )),
+              ..._expenses.map(
+                (expense) => _ExpenseTile(
+                  expense: expense,
+                  onEdit: () => _editExpense(expense),
+                  onDelete: () => _deleteExpense(expense),
+                ),
+              ),
           ],
         ),
       ),
@@ -265,7 +454,10 @@ class _TodayScreenState extends State<TodayScreen> {
       backgroundColor: violet,
       foregroundColor: Colors.white,
       icon: const Icon(Icons.add_rounded),
-      label: const Text('Add expense', style: TextStyle(fontWeight: FontWeight.w900)),
+      label: const Text(
+        'Add expense',
+        style: TextStyle(fontWeight: FontWeight.w900),
+      ),
     ),
   );
 }
@@ -284,30 +476,71 @@ class _ExpenseTile extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 9),
     child: Container(
       padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(21)),
-      child: Row(children: [
-        Container(
-          width: 46, height: 46,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: lavender, borderRadius: BorderRadius.circular(15)),
-          child: Text(const {'food':'☕','travel':'🚌','study':'📚','shopping':'🛍','bills':'🧾','other':'✦'}[expense.categoryId] ?? '✦', style: const TextStyle(fontSize: 22)),
-        ),
-        const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(expense.note?.isNotEmpty == true ? expense.note! : categories[expense.categoryId] ?? 'Expense', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-          const SizedBox(height: 3),
-          Text('${categories[expense.categoryId]} · ${expense.method}', style: const TextStyle(color: muted, fontSize: 12)),
-        ])),
-        Text('-${formatPaise(expense.amountPaise)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        PopupMenuButton<String>(
-          tooltip: 'Expense options',
-          onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'edit', child: Text('Edit')),
-            PopupMenuItem(value: 'delete', child: Text('Delete')),
-          ],
-        ),
-      ]),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(21),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: lavender,
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Text(
+              const {
+                    'food': '☕',
+                    'travel': '🚌',
+                    'study': '📚',
+                    'shopping': '🛍',
+                    'bills': '🧾',
+                    'other': '✦',
+                  }[expense.categoryId] ??
+                  '✦',
+              style: const TextStyle(fontSize: 22),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  expense.note?.isNotEmpty == true
+                      ? expense.note!
+                      : categories[expense.categoryId] ?? 'Expense',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${categories[expense.categoryId]} · ${expense.method}',
+                  style: const TextStyle(color: muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '-${formatPaise(expense.amountPaise)}',
+            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Expense options',
+            onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'edit', child: Text('Edit')),
+              PopupMenuItem(value: 'delete', child: Text('Delete')),
+            ],
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -344,12 +577,24 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
   }
 
   @override
-  void dispose() { _amount.dispose(); _note.dispose(); super.dispose(); }
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
 
   Future<void> _save() async {
     final paise = parsePaise(_amount.text);
-    if (paise == null) { setState(() => _error = 'Enter an amount above ₹0, up to two decimal places.'); return; }
-    setState(() { _saving = true; _error = null; });
+    if (paise == null) {
+      setState(
+        () => _error = 'Enter an amount above ₹0, up to two decimal places.',
+      );
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
       if (widget.existing case final existing?) {
         await LedgerDatabase.instance.updateExpense(
@@ -359,7 +604,9 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
           method: _method,
           note: _note.text,
         );
-        if (mounted) Navigator.pop(context, true);
+        if (mounted) {
+          Navigator.pop(context, true);
+        }
       } else {
         final id = await LedgerDatabase.instance.addExpense(
           amountPaise: paise,
@@ -367,50 +614,145 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
           method: _method,
           note: _note.text,
         );
-        if (mounted) Navigator.pop(context, id);
+        if (mounted) {
+          Navigator.pop(context, id);
+        }
       }
     } catch (_) {
-      if (mounted) setState(() { _saving = false; _error = 'Could not save locally. Try again.'; });
+      if (mounted)
+        setState(() {
+          _saving = false;
+          _error = 'Could not save locally. Try again.';
+        });
     }
   }
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(22, 20, 22, MediaQuery.viewInsetsOf(context).bottom + 22),
-    child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(widget.existing == null ? 'NEW EXPENSE' : 'EDIT EXPENSE', style: const TextStyle(color: violet, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 2)),
-      const SizedBox(height: 6),
-      Text(widget.existing == null ? 'What went out?' : 'Make a correction', style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w900, letterSpacing: -1.3)),
-      const SizedBox(height: 12),
-      TextField(
-        controller: _amount, autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
-        textInputAction: TextInputAction.done, onSubmitted: (_) => _save(),
-        style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900),
-        decoration: InputDecoration(prefixText: '₹ ', hintText: '0', filled: true, fillColor: lavender, border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none)),
+    padding: EdgeInsets.fromLTRB(
+      22,
+      20,
+      22,
+      MediaQuery.viewInsetsOf(context).bottom + 22,
+    ),
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.existing == null ? 'NEW EXPENSE' : 'EDIT EXPENSE',
+            style: const TextStyle(
+              color: violet,
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 2,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            widget.existing == null ? 'What went out?' : 'Make a correction',
+            style: const TextStyle(
+              fontSize: 31,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -1.3,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _amount,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
+            ],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900),
+            decoration: InputDecoration(
+              prefixText: '₹ ',
+              hintText: '0',
+              filled: true,
+              fillColor: lavender,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(20),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+          const SizedBox(height: 17),
+          const Text('Category', style: TextStyle(fontWeight: FontWeight.w800)),
+          Wrap(
+            spacing: 6,
+            children: categories.entries
+                .map(
+                  (entry) => ChoiceChip(
+                    label: Text(entry.value),
+                    selected: _category == entry.key,
+                    onSelected: (_) => setState(() => _category = entry.key),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 13),
+          const Text(
+            'Paid with',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+          Wrap(
+            spacing: 6,
+            children: ['UPI', 'Card', 'Cash', 'Other']
+                .map(
+                  (method) => ChoiceChip(
+                    label: Text(method),
+                    selected: _method == method,
+                    onSelected: (_) => setState(() => _method = method),
+                  ),
+                )
+                .toList(),
+          ),
+          TextField(
+            controller: _note,
+            maxLength: 120,
+            decoration: const InputDecoration(
+              labelText: 'Note (optional)',
+              hintText: 'e.g. Chai after class',
+            ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: Text(_error!, style: const TextStyle(color: Colors.red)),
+            ),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _saving ? null : _save,
+              style: FilledButton.styleFrom(
+                backgroundColor: violet,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
+              child: Text(
+                _saving
+                    ? 'Saving…'
+                    : widget.existing == null
+                    ? 'Save expense'
+                    : 'Save changes',
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+            ),
+          ),
+        ],
       ),
-      const SizedBox(height: 17),
-      const Text('Category', style: TextStyle(fontWeight: FontWeight.w800)),
-      Wrap(spacing: 6, children: categories.entries.map((entry) => ChoiceChip(label: Text(entry.value), selected: _category == entry.key, onSelected: (_) => setState(() => _category = entry.key))).toList()),
-      const SizedBox(height: 13),
-      const Text('Paid with', style: TextStyle(fontWeight: FontWeight.w800)),
-      Wrap(spacing: 6, children: ['UPI','Card','Cash','Other'].map((method) => ChoiceChip(label: Text(method), selected: _method == method, onSelected: (_) => setState(() => _method = method))).toList()),
-      TextField(controller: _note, maxLength: 120, decoration: const InputDecoration(labelText: 'Note (optional)', hintText: 'e.g. Chai after class')),
-      if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 9), child: Text(_error!, style: const TextStyle(color: Colors.red))),
-      SizedBox(width: double.infinity, child: FilledButton(
-        onPressed: _saving ? null : _save,
-        style: FilledButton.styleFrom(backgroundColor: violet, padding: const EdgeInsets.symmetric(vertical: 16)),
-        child: Text(_saving ? 'Saving…' : widget.existing == null ? 'Save expense' : 'Save changes', style: const TextStyle(fontWeight: FontWeight.w900)),
-      )),
-    ])),
+    ),
   );
 }
 
 class IncomeSheet extends StatelessWidget {
   const IncomeSheet({super.key});
   @override
-  Widget build(BuildContext context) => const _AmountSheet(kind: _AmountKind.income);
+  Widget build(BuildContext context) =>
+      const _AmountSheet(kind: _AmountKind.income);
 }
 
 class BudgetSheet extends StatelessWidget {
@@ -463,7 +805,10 @@ class _AmountSheetState extends State<_AmountSheet> {
       setState(() => _error = 'Enter a positive amount in rupees.');
       return;
     }
-    setState(() { _saving = true; _error = null; });
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
       if (widget.kind == _AmountKind.budget) {
         await LedgerDatabase.instance.setMonthlyBudget(DateTime.now(), paise);
@@ -474,12 +819,15 @@ class _AmountSheetState extends State<_AmountSheet> {
           note: _note.text,
         );
       }
-      if (mounted) Navigator.pop(context, true);
+      if (mounted) {
+        Navigator.pop(context, true);
+      }
     } catch (_) {
-      if (mounted) setState(() {
-        _saving = false;
-        _error = 'Could not save locally. Try again.';
-      });
+      if (mounted)
+        setState(() {
+          _saving = false;
+          _error = 'Could not save locally. Try again.';
+        });
     }
   }
 
@@ -488,7 +836,10 @@ class _AmountSheetState extends State<_AmountSheet> {
     final isBudget = widget.kind == _AmountKind.budget;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        22, 20, 22, MediaQuery.viewInsetsOf(context).bottom + 22,
+        22,
+        20,
+        22,
+        MediaQuery.viewInsetsOf(context).bottom + 22,
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -498,22 +849,28 @@ class _AmountSheetState extends State<_AmountSheet> {
             Text(
               isBudget ? 'MONTHLY PLAN' : 'MONEY IN',
               style: const TextStyle(
-                color: violet, fontSize: 11,
-                fontWeight: FontWeight.w900, letterSpacing: 2,
+                color: violet,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 2,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               isBudget ? 'Set your budget' : 'What came in?',
               style: const TextStyle(
-                fontSize: 31, fontWeight: FontWeight.w900, letterSpacing: -1.3,
+                fontSize: 31,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -1.3,
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _amount,
               autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
               ],
@@ -533,16 +890,21 @@ class _AmountSheetState extends State<_AmountSheet> {
             ),
             if (!isBudget) ...[
               const SizedBox(height: 17),
-              const Text('Received through', style: TextStyle(fontWeight: FontWeight.w800)),
+              const Text(
+                'Received through',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
               Wrap(
                 spacing: 6,
-                children: ['UPI', 'Card', 'Cash', 'Other'].map((method) =>
-                  ChoiceChip(
-                    label: Text(method),
-                    selected: _method == method,
-                    onSelected: (_) => setState(() => _method = method),
-                  ),
-                ).toList(),
+                children: ['UPI', 'Card', 'Cash', 'Other']
+                    .map(
+                      (method) => ChoiceChip(
+                        label: Text(method),
+                        selected: _method == method,
+                        onSelected: (_) => setState(() => _method = method),
+                      ),
+                    )
+                    .toList(),
               ),
               TextField(
                 controller: _note,
@@ -565,7 +927,11 @@ class _AmountSheetState extends State<_AmountSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
                 child: Text(
-                  _saving ? 'Saving…' : isBudget ? 'Save budget' : 'Save income',
+                  _saving
+                      ? 'Saving…'
+                      : isBudget
+                      ? 'Save budget'
+                      : 'Save income',
                   style: const TextStyle(fontWeight: FontWeight.w900),
                 ),
               ),
@@ -595,46 +961,103 @@ class _ReflectionSheetState extends State<ReflectionSheet> {
         rating,
         reasonTag: _reasonTag,
       );
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        Navigator.pop(context);
+      }
     } catch (_) {
-      if (mounted) { setState(() => _saving = false); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Rating not saved. Try again.'))); }
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Rating not saved. Try again.')),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(22, 24, 22, 29),
-    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Saved ✨', style: TextStyle(color: violet, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 6),
-      const Text('How did that feel?', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -1)),
-      const Text('Optional. No judgement.', style: TextStyle(color: muted)),
-      const SizedBox(height: 17),
-      const Text('Quick reason (optional)', style: TextStyle(fontWeight: FontWeight.w800)),
-      const SizedBox(height: 5),
-      Wrap(
-        spacing: 6,
-        children: const [
-          ('Impulse', 'impulse'),
-          ('Stress', 'stress'),
-          ('Friends', 'friends'),
-          ('Needed it', 'needed'),
-          ('Good value', 'value'),
-        ].map((item) => ChoiceChip(
-          label: Text(item.$1),
-          selected: _reasonTag == item.$2,
-          onSelected: (_) => setState(() =>
-            _reasonTag = _reasonTag == item.$2 ? null : item.$2),
-        )).toList(),
-      ),
-      const SizedBox(height: 12),
-      for (final (label, value, icon) in [('Worth it','worth','♡'),('Neutral','neutral','•'),('Regret / impulse','regret','↺')])
-        Padding(padding: const EdgeInsets.only(bottom: 8), child: SizedBox(width: double.infinity, child: OutlinedButton(
-          onPressed: _saving ? null : () => _rate(value),
-          style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.all(16), side: const BorderSide(color: Color(0xFFE3D8E8))),
-          child: Text('$icon  $label', style: const TextStyle(color: ink, fontWeight: FontWeight.w800)),
-        ))),
-      Align(alignment: Alignment.center, child: TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('Skip for now'))),
-    ]),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Saved ✨',
+          style: TextStyle(color: violet, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'How did that feel?',
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -1,
+          ),
+        ),
+        const Text('Optional. No judgement.', style: TextStyle(color: muted)),
+        const SizedBox(height: 17),
+        const Text(
+          'Quick reason (optional)',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 5),
+        Wrap(
+          spacing: 6,
+          children:
+              const [
+                    ('Impulse', 'impulse'),
+                    ('Stress', 'stress'),
+                    ('Friends', 'friends'),
+                    ('Needed it', 'needed'),
+                    ('Good value', 'value'),
+                  ]
+                  .map(
+                    (item) => ChoiceChip(
+                      label: Text(item.$1),
+                      selected: _reasonTag == item.$2,
+                      onSelected: (_) => setState(
+                        () =>
+                            _reasonTag = _reasonTag == item.$2 ? null : item.$2,
+                      ),
+                    ),
+                  )
+                  .toList(),
+        ),
+        const SizedBox(height: 12),
+        for (final (label, value, icon) in [
+          ('Worth it', 'worth', '♡'),
+          ('Neutral', 'neutral', '•'),
+          ('Regret / impulse', 'regret', '↺'),
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: _saving ? null : () => _rate(value),
+                style: OutlinedButton.styleFrom(
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.all(16),
+                  side: const BorderSide(color: Color(0xFFE3D8E8)),
+                ),
+                child: Text(
+                  '$icon  $label',
+                  style: const TextStyle(
+                    color: ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        Align(
+          alignment: Alignment.center,
+          child: TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context),
+            child: const Text('Skip for now'),
+          ),
+        ),
+      ],
+    ),
   );
 }

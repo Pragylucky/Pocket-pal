@@ -144,7 +144,9 @@ class LedgerDatabase {
           )
         ''');
         batch.execute('CREATE INDEX tx_date_idx ON transactions(occurred_at)');
-        batch.execute('CREATE INDEX tx_category_idx ON transactions(category_id)');
+        batch.execute(
+          'CREATE INDEX tx_category_idx ON transactions(category_id)',
+        );
         await batch.commit(noResult: true);
         await db.insert('accounts', {
           'id': 'local',
@@ -200,7 +202,8 @@ class LedgerDatabase {
     required String method,
     String? note,
   }) async {
-    if (amountPaise <= 0 || !{'UPI', 'Card', 'Cash', 'Other'}.contains(method)) {
+    if (amountPaise <= 0 ||
+        !{'UPI', 'Card', 'Cash', 'Other'}.contains(method)) {
       throw ArgumentError('Invalid income');
     }
     final db = await database;
@@ -275,31 +278,34 @@ class LedgerDatabase {
     if (changed != 1) throw StateError('Deleted expense not found');
   }
 
-  Future<void> rateExpense(String id, String rating, {String? reasonTag}) async {
+  Future<void> rateExpense(
+    String id,
+    String rating, {
+    String? reasonTag,
+  }) async {
     if (!{'worth', 'neutral', 'regret'}.contains(rating)) {
       throw ArgumentError('Invalid rating');
     }
     final db = await database;
-    await db.insert(
-      'reflections',
-      {
-        'transaction_id': id,
-        'rating': rating,
-        'reason_tag': reasonTag,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('reflections', {
+      'transaction_id': id,
+      'rating': rating,
+      'reason_tag': reasonTag,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<List<ExpenseRecord>> expenses({int limit = 100}) async {
     final db = await database;
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT t.*, r.rating FROM transactions t
       LEFT JOIN reflections r ON r.transaction_id = t.id
       WHERE t.kind = 'expense' AND t.deleted_at IS NULL
       ORDER BY t.occurred_at DESC, t.created_at DESC LIMIT ?
-    ''', [limit]);
+    ''',
+      [limit],
+    );
     return rows.map(ExpenseRecord.fromRow).toList();
   }
 
@@ -307,11 +313,14 @@ class LedgerDatabase {
     final db = await database;
     final start = DateTime(month.year, month.month).toUtc().toIso8601String();
     final end = DateTime(month.year, month.month + 1).toUtc().toIso8601String();
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT COALESCE(SUM(amount_paise), 0) AS total FROM transactions
       WHERE kind = 'expense' AND deleted_at IS NULL
         AND occurred_at >= ? AND occurred_at < ?
-    ''', [start, end]);
+    ''',
+      [start, end],
+    );
     return rows.first['total'] as int;
   }
 
@@ -319,11 +328,14 @@ class LedgerDatabase {
     final db = await database;
     final start = DateTime(month.year, month.month).toUtc().toIso8601String();
     final end = DateTime(month.year, month.month + 1).toUtc().toIso8601String();
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT COALESCE(SUM(amount_paise), 0) AS total FROM transactions
       WHERE kind = 'income' AND deleted_at IS NULL
         AND occurred_at >= ? AND occurred_at < ?
-    ''', [start, end]);
+    ''',
+      [start, end],
+    );
     return rows.first['total'] as int;
   }
 
