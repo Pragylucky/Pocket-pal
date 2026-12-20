@@ -52,8 +52,19 @@ class LedgerDatabase {
     final location = path.join(await getDatabasesPath(), 'pocket_pal.db');
     _database = await openDatabase(
       location,
-      version: 1,
+      version: 2,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      onUpgrade: (db, oldVersion, _) async {
+        if (oldVersion < 2) {
+          await db.execute('''
+            CREATE TABLE monthly_budgets (
+              month_key TEXT PRIMARY KEY,
+              amount_paise INTEGER NOT NULL CHECK(amount_paise > 0),
+              updated_at TEXT NOT NULL
+            )
+          ''');
+        }
+      },
       onCreate: (db, _) async {
         final batch = db.batch();
         batch.execute('''
@@ -125,6 +136,13 @@ class LedgerDatabase {
             occurred_at TEXT NOT NULL
           )
         ''');
+        batch.execute('''
+          CREATE TABLE monthly_budgets (
+            month_key TEXT PRIMARY KEY,
+            amount_paise INTEGER NOT NULL CHECK(amount_paise > 0),
+            updated_at TEXT NOT NULL
+          )
+        ''');
         batch.execute('CREATE INDEX tx_date_idx ON transactions(occurred_at)');
         batch.execute('CREATE INDEX tx_category_idx ON transactions(category_id)');
         await batch.commit(noResult: true);
@@ -177,6 +195,86 @@ class LedgerDatabase {
     return id;
   }
 
+  Future<String> addIncome({
+    required int amountPaise,
+    required String method,
+    String? note,
+  }) async {
+    if (amountPaise <= 0 || !{'UPI', 'Card', 'Cash', 'Other'}.contains(method)) {
+      throw ArgumentError('Invalid income');
+    }
+    final db = await database;
+    final id = _uuid.v4();
+    final now = DateTime.now().toUtc().toIso8601String();
+    await db.insert('transactions', {
+      'id': id,
+      'kind': 'income',
+      'amount_paise': amountPaise,
+      'account_id': 'local',
+      'category_id': null,
+      'payment_method': method,
+      'note': note?.trim().isEmpty == true ? null : note?.trim(),
+      'occurred_at': now,
+      'created_at': now,
+      'updated_at': now,
+    });
+    return id;
+  }
+
+  Future<void> updateExpense({
+    required String id,
+    required int amountPaise,
+    required String categoryId,
+    required String method,
+    String? note,
+  }) async {
+    if (amountPaise <= 0 ||
+        !categories.containsKey(categoryId) ||
+        !{'UPI', 'Card', 'Cash', 'Other'}.contains(method)) {
+      throw ArgumentError('Invalid expense');
+    }
+    final db = await database;
+    final changed = await db.update(
+      'transactions',
+      {
+        'amount_paise': amountPaise,
+        'category_id': categoryId,
+        'payment_method': method,
+        'note': note?.trim().isEmpty == true ? null : note?.trim(),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      where: 'id = ? AND kind = ? AND deleted_at IS NULL',
+      whereArgs: [id, 'expense'],
+    );
+    if (changed != 1) throw StateError('Expense not found');
+  }
+
+  Future<void> deleteExpense(String id) async {
+    final db = await database;
+    final now = DateTime.now().toUtc().toIso8601String();
+    final changed = await db.update(
+      'transactions',
+      {'deleted_at': now, 'updated_at': now},
+      where: 'id = ? AND kind = ? AND deleted_at IS NULL',
+      whereArgs: [id, 'expense'],
+    );
+    if (changed != 1) throw StateError('Expense not found');
+  }
+
+  Future<void> restoreExpense(String id) async {
+    final db = await database;
+    final changed = await db.update(
+      'transactions',
+      {
+        'deleted_at': null,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      where: 'id = ? AND kind = ? AND deleted_at IS NOT NULL',
+      whereArgs: [id, 'expense'],
+    );
+    if (changed != 1) throw StateError('Deleted expense not found');
+  }
+
   Future<void> rateExpense(String id, String rating, {String? reasonTag}) async {
     if (!{'worth', 'neutral', 'regret'}.contains(rating)) {
       throw ArgumentError('Invalid rating');
@@ -215,5 +313,42 @@ class LedgerDatabase {
         AND occurred_at >= ? AND occurred_at < ?
     ''', [start, end]);
     return rows.first['total'] as int;
+  }
+
+  Future<int> monthIncome(DateTime month) async {
+    final db = await database;
+    final start = DateTime(month.year, month.month).toUtc().toIso8601String();
+    final end = DateTime(month.year, month.month + 1).toUtc().toIso8601String();
+    final rows = await db.rawQuery('''
+      SELECT COALESCE(SUM(amount_paise), 0) AS total FROM transactions
+      WHERE kind = 'income' AND deleted_at IS NULL
+        AND occurred_at >= ? AND occurred_at < ?
+    ''', [start, end]);
+    return rows.first['total'] as int;
+  }
+
+  String _monthKey(DateTime month) =>
+      '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}';
+
+  Future<int?> monthlyBudget(DateTime month) async {
+    final db = await database;
+    final rows = await db.query(
+      'monthly_budgets',
+      columns: ['amount_paise'],
+      where: 'month_key = ?',
+      whereArgs: [_monthKey(month)],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first['amount_paise'] as int;
+  }
+
+  Future<void> setMonthlyBudget(DateTime month, int amountPaise) async {
+    if (amountPaise <= 0) throw ArgumentError('Budget must be positive');
+    final db = await database;
+    await db.insert('monthly_budgets', {
+      'month_key': _monthKey(month),
+      'amount_paise': amountPaise,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 }

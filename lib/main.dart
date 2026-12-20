@@ -39,6 +39,8 @@ class TodayScreen extends StatefulWidget {
 class _TodayScreenState extends State<TodayScreen> {
   List<ExpenseRecord> _expenses = const [];
   int _monthSpent = 0;
+  int _monthIncome = 0;
+  int? _monthlyBudget;
   bool _loading = true;
   String? _error;
 
@@ -52,10 +54,14 @@ class _TodayScreenState extends State<TodayScreen> {
     try {
       final expenses = await LedgerDatabase.instance.expenses(limit: 30);
       final spent = await LedgerDatabase.instance.monthSpent(DateTime.now());
+      final income = await LedgerDatabase.instance.monthIncome(DateTime.now());
+      final budget = await LedgerDatabase.instance.monthlyBudget(DateTime.now());
       if (!mounted) return;
       setState(() {
         _expenses = expenses;
         _monthSpent = spent;
+        _monthIncome = income;
+        _monthlyBudget = budget;
         _loading = false;
         _error = null;
       });
@@ -93,6 +99,61 @@ class _TodayScreenState extends State<TodayScreen> {
     await _refresh();
   }
 
+  Future<void> _addIncome() async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFFFFCFA),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => const IncomeSheet(),
+    );
+    if (saved == true) await _refresh();
+  }
+
+  Future<void> _setBudget() async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFFFFCFA),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => BudgetSheet(currentPaise: _monthlyBudget),
+    );
+    if (saved == true) await _refresh();
+  }
+
+  Future<void> _editExpense(ExpenseRecord expense) async {
+    final changed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFFFFCFA),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => AddExpenseSheet(existing: expense),
+    );
+    if (changed == true) await _refresh();
+  }
+
+  Future<void> _deleteExpense(ExpenseRecord expense) async {
+    await LedgerDatabase.instance.deleteExpense(expense.id);
+    await _refresh();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: const Text('Expense removed'),
+      action: SnackBarAction(
+        label: 'Undo',
+        onPressed: () async {
+          await LedgerDatabase.instance.restoreExpense(expense.id);
+          await _refresh();
+        },
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
@@ -125,8 +186,37 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text('A clear view, without the guilt trip.', style: TextStyle(color: Color(0xFFE2D8EE), fontSize: 14)),
+                const SizedBox(height: 20),
+                const Divider(color: Color(0xFF635873)),
+                const SizedBox(height: 9),
+                Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('MONEY IN', style: TextStyle(color: Color(0xFFD6C6EC), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+                    const SizedBox(height: 4),
+                    Text(formatPaise(_monthIncome), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                  ])),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(_monthlyBudget == null ? 'BUDGET' : 'BUDGET LEFT', style: const TextStyle(color: Color(0xFFD6C6EC), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+                    const SizedBox(height: 4),
+                    Text(_monthlyBudget == null ? 'Not set' : formatPaise(_monthlyBudget! - _monthSpent), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                  ])),
+                ]),
               ]),
             ),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: OutlinedButton.icon(
+                onPressed: _setBudget,
+                icon: const Icon(Icons.tune_rounded, size: 17),
+                label: Text(_monthlyBudget == null ? 'Set budget' : 'Edit budget'),
+              )),
+              const SizedBox(width: 9),
+              Expanded(child: OutlinedButton.icon(
+                onPressed: _addIncome,
+                icon: const Icon(Icons.add_rounded, size: 17),
+                label: const Text('Money in'),
+              )),
+            ]),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(17),
@@ -161,7 +251,11 @@ class _TodayScreenState extends State<TodayScreen> {
                 ]),
               )
             else
-              ..._expenses.map((expense) => _ExpenseTile(expense: expense)),
+              ..._expenses.map((expense) => _ExpenseTile(
+                expense: expense,
+                onEdit: () => _editExpense(expense),
+                onDelete: () => _deleteExpense(expense),
+              )),
           ],
         ),
       ),
@@ -177,8 +271,14 @@ class _TodayScreenState extends State<TodayScreen> {
 }
 
 class _ExpenseTile extends StatelessWidget {
-  const _ExpenseTile({required this.expense});
+  const _ExpenseTile({
+    required this.expense,
+    required this.onEdit,
+    required this.onDelete,
+  });
   final ExpenseRecord expense;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 9),
@@ -199,13 +299,22 @@ class _ExpenseTile extends StatelessWidget {
           Text('${categories[expense.categoryId]} · ${expense.method}', style: const TextStyle(color: muted, fontSize: 12)),
         ])),
         Text('-${formatPaise(expense.amountPaise)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        PopupMenuButton<String>(
+          tooltip: 'Expense options',
+          onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'edit', child: Text('Edit')),
+            PopupMenuItem(value: 'delete', child: Text('Delete')),
+          ],
+        ),
       ]),
     ),
   );
 }
 
 class AddExpenseSheet extends StatefulWidget {
-  const AddExpenseSheet({super.key});
+  const AddExpenseSheet({this.existing, super.key});
+  final ExpenseRecord? existing;
   @override
   State<AddExpenseSheet> createState() => _AddExpenseSheetState();
 }
@@ -219,6 +328,22 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    if (existing != null) {
+      final rupees = existing.amountPaise ~/ 100;
+      final paise = existing.amountPaise % 100;
+      _amount.text = paise == 0
+          ? rupees.toString()
+          : '$rupees.${paise.toString().padLeft(2, '0')}';
+      _note.text = existing.note ?? '';
+      _category = existing.categoryId;
+      _method = existing.method;
+    }
+  }
+
+  @override
   void dispose() { _amount.dispose(); _note.dispose(); super.dispose(); }
 
   Future<void> _save() async {
@@ -226,8 +351,24 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
     if (paise == null) { setState(() => _error = 'Enter an amount above ₹0, up to two decimal places.'); return; }
     setState(() { _saving = true; _error = null; });
     try {
-      final id = await LedgerDatabase.instance.addExpense(amountPaise: paise, categoryId: _category, method: _method, note: _note.text);
-      if (mounted) Navigator.pop(context, id);
+      if (widget.existing case final existing?) {
+        await LedgerDatabase.instance.updateExpense(
+          id: existing.id,
+          amountPaise: paise,
+          categoryId: _category,
+          method: _method,
+          note: _note.text,
+        );
+        if (mounted) Navigator.pop(context, true);
+      } else {
+        final id = await LedgerDatabase.instance.addExpense(
+          amountPaise: paise,
+          categoryId: _category,
+          method: _method,
+          note: _note.text,
+        );
+        if (mounted) Navigator.pop(context, id);
+      }
     } catch (_) {
       if (mounted) setState(() { _saving = false; _error = 'Could not save locally. Try again.'; });
     }
@@ -237,9 +378,9 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(22, 20, 22, MediaQuery.viewInsetsOf(context).bottom + 22),
     child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('NEW EXPENSE', style: TextStyle(color: violet, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 2)),
+      Text(widget.existing == null ? 'NEW EXPENSE' : 'EDIT EXPENSE', style: const TextStyle(color: violet, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 2)),
       const SizedBox(height: 6),
-      const Text('What went out?', style: TextStyle(fontSize: 31, fontWeight: FontWeight.w900, letterSpacing: -1.3)),
+      Text(widget.existing == null ? 'What went out?' : 'Make a correction', style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w900, letterSpacing: -1.3)),
       const SizedBox(height: 12),
       TextField(
         controller: _amount, autofocus: true,
@@ -260,10 +401,180 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
       SizedBox(width: double.infinity, child: FilledButton(
         onPressed: _saving ? null : _save,
         style: FilledButton.styleFrom(backgroundColor: violet, padding: const EdgeInsets.symmetric(vertical: 16)),
-        child: Text(_saving ? 'Saving…' : 'Save expense', style: const TextStyle(fontWeight: FontWeight.w900)),
+        child: Text(_saving ? 'Saving…' : widget.existing == null ? 'Save expense' : 'Save changes', style: const TextStyle(fontWeight: FontWeight.w900)),
       )),
     ])),
   );
+}
+
+class IncomeSheet extends StatelessWidget {
+  const IncomeSheet({super.key});
+  @override
+  Widget build(BuildContext context) => const _AmountSheet(kind: _AmountKind.income);
+}
+
+class BudgetSheet extends StatelessWidget {
+  const BudgetSheet({this.currentPaise, super.key});
+  final int? currentPaise;
+  @override
+  Widget build(BuildContext context) =>
+      _AmountSheet(kind: _AmountKind.budget, currentPaise: currentPaise);
+}
+
+enum _AmountKind { income, budget }
+
+class _AmountSheet extends StatefulWidget {
+  const _AmountSheet({required this.kind, this.currentPaise});
+  final _AmountKind kind;
+  final int? currentPaise;
+  @override
+  State<_AmountSheet> createState() => _AmountSheetState();
+}
+
+class _AmountSheetState extends State<_AmountSheet> {
+  final _amount = TextEditingController();
+  final _note = TextEditingController();
+  String _method = 'UPI';
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.currentPaise case final paise?) {
+      final rupees = paise ~/ 100;
+      final remainder = paise % 100;
+      _amount.text = remainder == 0
+          ? rupees.toString()
+          : '$rupees.${remainder.toString().padLeft(2, '0')}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final paise = parsePaise(_amount.text);
+    if (paise == null) {
+      setState(() => _error = 'Enter a positive amount in rupees.');
+      return;
+    }
+    setState(() { _saving = true; _error = null; });
+    try {
+      if (widget.kind == _AmountKind.budget) {
+        await LedgerDatabase.instance.setMonthlyBudget(DateTime.now(), paise);
+      } else {
+        await LedgerDatabase.instance.addIncome(
+          amountPaise: paise,
+          method: _method,
+          note: _note.text,
+        );
+      }
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted) setState(() {
+        _saving = false;
+        _error = 'Could not save locally. Try again.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isBudget = widget.kind == _AmountKind.budget;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        22, 20, 22, MediaQuery.viewInsetsOf(context).bottom + 22,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isBudget ? 'MONTHLY PLAN' : 'MONEY IN',
+              style: const TextStyle(
+                color: violet, fontSize: 11,
+                fontWeight: FontWeight.w900, letterSpacing: 2,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              isBudget ? 'Set your budget' : 'What came in?',
+              style: const TextStyle(
+                fontSize: 31, fontWeight: FontWeight.w900, letterSpacing: -1.3,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _amount,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
+              ],
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900),
+              decoration: InputDecoration(
+                prefixText: '₹ ',
+                hintText: '0',
+                filled: true,
+                fillColor: lavender,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            if (!isBudget) ...[
+              const SizedBox(height: 17),
+              const Text('Received through', style: TextStyle(fontWeight: FontWeight.w800)),
+              Wrap(
+                spacing: 6,
+                children: ['UPI', 'Card', 'Cash', 'Other'].map((method) =>
+                  ChoiceChip(
+                    label: Text(method),
+                    selected: _method == method,
+                    onSelected: (_) => setState(() => _method = method),
+                  ),
+                ).toList(),
+              ),
+              TextField(
+                controller: _note,
+                maxLength: 120,
+                decoration: const InputDecoration(
+                  labelText: 'Note (optional)',
+                  hintText: 'e.g. Monthly allowance',
+                ),
+              ),
+            ],
+            if (_error != null)
+              Text(_error!, style: const TextStyle(color: Colors.red)),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _saving ? null : _save,
+                style: FilledButton.styleFrom(
+                  backgroundColor: violet,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: Text(
+                  _saving ? 'Saving…' : isBudget ? 'Save budget' : 'Save income',
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class ReflectionSheet extends StatefulWidget {
@@ -275,10 +586,15 @@ class ReflectionSheet extends StatefulWidget {
 
 class _ReflectionSheetState extends State<ReflectionSheet> {
   bool _saving = false;
+  String? _reasonTag;
   Future<void> _rate(String rating) async {
     setState(() => _saving = true);
     try {
-      await LedgerDatabase.instance.rateExpense(widget.transactionId, rating);
+      await LedgerDatabase.instance.rateExpense(
+        widget.transactionId,
+        rating,
+        reasonTag: _reasonTag,
+      );
       if (mounted) Navigator.pop(context);
     } catch (_) {
       if (mounted) { setState(() => _saving = false); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Rating not saved. Try again.'))); }
@@ -294,6 +610,24 @@ class _ReflectionSheetState extends State<ReflectionSheet> {
       const Text('How did that feel?', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -1)),
       const Text('Optional. No judgement.', style: TextStyle(color: muted)),
       const SizedBox(height: 17),
+      const Text('Quick reason (optional)', style: TextStyle(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 5),
+      Wrap(
+        spacing: 6,
+        children: const [
+          ('Impulse', 'impulse'),
+          ('Stress', 'stress'),
+          ('Friends', 'friends'),
+          ('Needed it', 'needed'),
+          ('Good value', 'value'),
+        ].map((item) => ChoiceChip(
+          label: Text(item.$1),
+          selected: _reasonTag == item.$2,
+          onSelected: (_) => setState(() =>
+            _reasonTag = _reasonTag == item.$2 ? null : item.$2),
+        )).toList(),
+      ),
+      const SizedBox(height: 12),
       for (final (label, value, icon) in [('Worth it','worth','♡'),('Neutral','neutral','•'),('Regret / impulse','regret','↺')])
         Padding(padding: const EdgeInsets.only(bottom: 8), child: SizedBox(width: double.infinity, child: OutlinedButton(
           onPressed: _saving ? null : () => _rate(value),
