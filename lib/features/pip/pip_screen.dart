@@ -4,7 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../data/ledger_database.dart';
+
 enum PipScene { study, pet, play, rest, income, bigPayment }
+
+enum PipPersonality { cozy, cheeky, focused }
 
 class PipScreen extends StatefulWidget {
   const PipScreen({super.key, this.initialScene = PipScene.study});
@@ -19,6 +23,7 @@ class _PipScreenState extends State<PipScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _motion;
   late PipScene _scene;
+  PipPersonality _personality = PipPersonality.cozy;
 
   @override
   void initState() {
@@ -28,6 +33,41 @@ class _PipScreenState extends State<PipScreen>
       vsync: this,
       duration: const Duration(milliseconds: 5500),
     )..repeat();
+    _loadPersonality();
+  }
+
+  Future<void> _loadPersonality() async {
+    try {
+      final saved = await LedgerDatabase.instance.setting('pip.personality.v1');
+      if (!mounted || saved == null) return;
+      setState(
+        () => _personality = PipPersonality.values.firstWhere(
+          (value) => value.name == saved,
+          orElse: () => PipPersonality.cozy,
+        ),
+      );
+    } catch (_) {
+      // The default personality remains usable if local storage is unavailable.
+    }
+  }
+
+  Future<void> _selectPersonality(PipPersonality personality) async {
+    if (personality == _personality) return;
+    final previous = _personality;
+    HapticFeedback.selectionClick();
+    setState(() => _personality = personality);
+    try {
+      await LedgerDatabase.instance.setSetting(
+        'pip.personality.v1',
+        personality.name,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _personality = previous);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save Pip’s personality.')),
+      );
+    }
   }
 
   @override
@@ -111,6 +151,7 @@ class _PipScreenState extends State<PipScreen>
                         fit: BoxFit.fill,
                         child: _PipStage(
                           scene: _scene,
+                          personality: _personality,
                           phase: reduceMotion ? .7 : _motion.value,
                           onPet: () => _select(PipScene.pet),
                         ),
@@ -174,6 +215,40 @@ class _PipScreenState extends State<PipScreen>
                     _select,
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'PIP’S PERSONALITY',
+              style: TextStyle(
+                color: rose,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final personality in PipPersonality.values)
+                  ChoiceChip(
+                    label: Text(switch (personality) {
+                      PipPersonality.cozy => '♡ Cozy',
+                      PipPersonality.cheeky => '✦ Cheeky',
+                      PipPersonality.focused => '⌨ Focused',
+                    }),
+                    selected: _personality == personality,
+                    onSelected: (_) => _selectPersonality(personality),
+                    selectedColor: const Color(0xFFF4D6E6),
+                    backgroundColor: const Color(0xFFFFFDF9),
+                    labelStyle: const TextStyle(
+                      color: plum,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
               ],
             ),
             const SizedBox(height: 22),
@@ -246,6 +321,34 @@ String _description(PipScene scene) => switch (scene) {
   PipScene.bigPayment => 'That was a big one. Breathe, then check the budget.',
 };
 
+String _pipLine(PipScene scene, PipPersonality personality) =>
+    switch (personality) {
+      PipPersonality.cozy => switch (scene) {
+        PipScene.study => 'Shhh… I’m studying! 📚',
+        PipScene.pet => 'Okay… one more pet. ♡',
+        PipScene.play => 'Five minute break? ✦',
+        PipScene.rest => 'Zzz… just a little nap.',
+        PipScene.income => 'Wait—we got money?! ✨',
+        PipScene.bigPayment => 'Oh, that was a lot. Breathe. ♡',
+      },
+      PipPersonality.cheeky => switch (scene) {
+        PipScene.study => 'Quiet! Genius at work. 📚',
+        PipScene.pet => 'I suppose you can pet me. ♡',
+        PipScene.play => 'Catch me if you can! ✦',
+        PipScene.rest => 'Wake me at snack time.',
+        PipScene.income => 'We’re rich! For five minutes. ✨',
+        PipScene.bigPayment => 'OMGGG—that’s a lot! 😵',
+      },
+      PipPersonality.focused => switch (scene) {
+        PipScene.study => 'Focus time. One step at a time.',
+        PipScene.pet => 'Nice break. Back to it?',
+        PipScene.play => 'A short break helps.',
+        PipScene.rest => 'Rest is part of the plan.',
+        PipScene.income => 'Income logged. Nice.',
+        PipScene.bigPayment => 'Big expense. Let’s review it.',
+      },
+    };
+
 class _SceneButton extends StatelessWidget {
   const _SceneButton(this.label, this.scene, this.selected, this.onTap);
   final String label;
@@ -289,10 +392,12 @@ class _SceneButton extends StatelessWidget {
 class _PipStage extends StatelessWidget {
   const _PipStage({
     required this.scene,
+    required this.personality,
     required this.phase,
     required this.onPet,
   });
   final PipScene scene;
+  final PipPersonality personality;
   final double phase;
   final VoidCallback onPet;
 
@@ -305,7 +410,10 @@ class _PipStage extends StatelessWidget {
     final big = scene == PipScene.bigPayment;
     final pet = scene == PipScene.pet;
     final lively = pet || scene == PipScene.play || income;
-    final bounce = lively ? math.sin(phase * math.pi * 4).abs() * -10 : 0.0;
+    final bounce = lively
+        ? math.sin(phase * math.pi * 4).abs() *
+              (personality == PipPersonality.cheeky ? -14 : -10)
+        : 0.0;
     final incomeJump = income ? -36 * _motionBump(phase, .17, .32, .52) : 0.0;
     final petSquish = _motionBump(phase, .10, .22, .32);
     final petStretch = _motionBump(phase, .28, .37, .51);
@@ -313,14 +421,7 @@ class _PipStage extends StatelessWidget {
         ? math.sin((phase - .18) / .28 * math.pi) * 1.05
         : 0.0;
     final bubble = study ? phase > .55 && phase < .88 : true;
-    final speech = switch (scene) {
-      PipScene.study => 'Shhh… I’m studying! 📚',
-      PipScene.pet => 'Okay… one more pet. ♡',
-      PipScene.play => 'Five minute break? ✦',
-      PipScene.rest => 'Zzz… just a little nap.',
-      PipScene.income => 'Wait—we got money?! ✨',
-      PipScene.bigPayment => 'OMGGG—that’s a lot! 😵',
-    };
+    final speech = _pipLine(scene, personality);
     return SizedBox(
       width: 354,
       height: 368,

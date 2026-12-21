@@ -19,6 +19,15 @@ void main() {
     await testDirectory.delete(recursive: true);
   });
 
+  test('Pip personality setting survives a database read', () async {
+    final ledger = LedgerDatabase.instance;
+    expect(await ledger.setting('pip.personality.v1'), isNull);
+    await ledger.setSetting('pip.personality.v1', 'cheeky');
+    expect(await ledger.setting('pip.personality.v1'), 'cheeky');
+    await ledger.setSetting('pip.personality.v1', 'focused');
+    expect(await ledger.setting('pip.personality.v1'), 'focused');
+  });
+
   test('expense changes reconcile with monthly spending', () async {
     final ledger = LedgerDatabase.instance;
     final month = DateTime.now();

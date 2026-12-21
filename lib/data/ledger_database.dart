@@ -103,7 +103,7 @@ class LedgerDatabase {
     final location = path.join(await getDatabasesPath(), 'pocket_pal.db');
     _database = await openDatabase(
       location,
-      version: 3,
+      version: 4,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onUpgrade: (db, oldVersion, _) async {
         if (oldVersion < 2) {
@@ -128,6 +128,15 @@ class LedgerDatabase {
             'name': 'You',
             'created_at': now,
           }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+        if (oldVersion < 4) {
+          await db.execute('''
+            CREATE TABLE app_settings (
+              key TEXT PRIMARY KEY,
+              value TEXT NOT NULL,
+              updated_at TEXT NOT NULL
+            )
+          ''');
         }
       },
       onCreate: (db, _) async {
@@ -208,6 +217,13 @@ class LedgerDatabase {
             updated_at TEXT NOT NULL
           )
         ''');
+        batch.execute('''
+          CREATE TABLE app_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          )
+        ''');
         batch.execute('CREATE INDEX tx_date_idx ON transactions(occurred_at)');
         batch.execute(
           'CREATE INDEX tx_category_idx ON transactions(category_id)',
@@ -241,6 +257,29 @@ class LedgerDatabase {
       },
     );
     return _database!;
+  }
+
+  Future<String?> setting(String key) async {
+    if (key.isEmpty) throw ArgumentError.value(key, 'key');
+    final rows = await (await database).query(
+      'app_settings',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first['value'] as String;
+  }
+
+  Future<void> setSetting(String key, String value) async {
+    if (key.isEmpty || key.length > 80 || value.length > 65536) {
+      throw ArgumentError('Invalid setting');
+    }
+    await (await database).insert('app_settings', {
+      'key': key,
+      'value': value,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<String> addExpense({
