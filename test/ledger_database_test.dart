@@ -151,4 +151,17 @@ void main() {
       (before.regretReasons['stress'] ?? 0) + 1,
     );
   });
+
+  test('student costs have dedicated categories', () async {
+    final ledger = LedgerDatabase.instance;
+    for (final category in ['mess', 'hostel', 'fees']) {
+      final id = await ledger.addExpense(
+        amountPaise: 10000,
+        categoryId: category,
+        method: 'UPI',
+      );
+      expect((await ledger.expenses()).first.categoryId, category);
+      await ledger.deleteExpense(id);
+    }
+  });
 }

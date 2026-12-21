@@ -116,6 +116,14 @@ class LedgerBackup {
           );
         }
       }
+      var sortOrder = 0;
+      for (final category in categories.entries) {
+        await transaction.insert('categories', {
+          'id': category.key,
+          'name': category.value,
+          'sort_order': sortOrder++,
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      }
       final integrity = await transaction.rawQuery('PRAGMA foreign_key_check');
       if (integrity.isNotEmpty) {
         throw const FormatException('Backup contains broken relationships.');

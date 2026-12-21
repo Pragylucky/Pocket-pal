@@ -6,8 +6,11 @@ import 'splits.dart';
 
 const categories = <String, String>{
   'food': 'Food & drinks',
+  'mess': 'Mess & meals',
   'travel': 'Travel',
   'study': 'Study',
+  'hostel': 'Hostel & rent',
+  'fees': 'Semester fees',
   'shopping': 'Shopping',
   'bills': 'Bills & fees',
   'other': 'Other',
@@ -106,7 +109,7 @@ class LedgerDatabase {
     final location = path.join(await getDatabasesPath(), 'pocket_pal.db');
     _database = await openDatabase(
       location,
-      version: 4,
+      version: 5,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onUpgrade: (db, oldVersion, _) async {
         if (oldVersion < 2) {
@@ -140,6 +143,16 @@ class LedgerDatabase {
               updated_at TEXT NOT NULL
             )
           ''');
+        }
+        if (oldVersion < 5) {
+          var order = 6;
+          for (final id in ['mess', 'hostel', 'fees']) {
+            await db.insert('categories', {
+              'id': id,
+              'name': categories[id],
+              'sort_order': order++,
+            }, conflictAlgorithm: ConflictAlgorithm.ignore);
+          }
         }
       },
       onCreate: (db, _) async {

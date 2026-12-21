@@ -602,8 +602,11 @@ class _ExpenseTile extends StatelessWidget {
             child: Text(
               const {
                     'food': '☕',
+                    'mess': '🍲',
                     'travel': '🚌',
                     'study': '📚',
+                    'hostel': '🏠',
+                    'fees': '🎓',
                     'shopping': '🛍',
                     'bills': '🧾',
                     'other': '✦',
