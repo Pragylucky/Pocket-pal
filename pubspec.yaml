@@ -37,6 +37,7 @@ dependencies:
   path: ^1.9.1
   uuid: ^4.7.0
   material_ui: ^1.14.0
+  flutter_svg: ^2.6.0
 
 dev_dependencies:
   flutter_test:
@@ -55,6 +56,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/pip/study/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

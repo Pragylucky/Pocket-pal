@@ -1,0 +1,593 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+enum PipScene { study, pet, play, rest, income, bigPayment }
+
+class PipScreen extends StatefulWidget {
+  const PipScreen({super.key, this.initialScene = PipScene.study});
+
+  final PipScene initialScene;
+
+  @override
+  State<PipScreen> createState() => _PipScreenState();
+}
+
+class _PipScreenState extends State<PipScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion;
+  late PipScene _scene;
+
+  @override
+  void initState() {
+    super.initState();
+    _scene = widget.initialScene;
+    _motion = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 5500),
+    )..repeat();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _motion.stop();
+    } else if (!_motion.isAnimating) {
+      _motion.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  void _select(PipScene scene) {
+    HapticFeedback.selectionClick();
+    setState(() => _scene = scene);
+    _motion.reset();
+    if (!MediaQuery.disableAnimationsOf(context)) _motion.repeat();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const plum = Color(0xFF3D2B38);
+    const rose = Color(0xFFB65488);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFFFF5EE),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFFFF5EE),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back to Today',
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Pip studio',
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          children: [
+            const Text(
+              'YOUR LITTLE ROOMMATE',
+              style: TextStyle(
+                color: rose,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.7,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'One little character,\nmany moods.',
+              style: TextStyle(
+                color: plum,
+                fontSize: 30,
+                fontWeight: FontWeight.w900,
+                height: 1.06,
+                letterSpacing: -1.2,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: AspectRatio(
+                  aspectRatio: 354 / 368,
+                  child: RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _motion,
+                      builder: (_, _) => FittedBox(
+                        fit: BoxFit.fill,
+                        child: _PipStage(
+                          scene: _scene,
+                          phase: reduceMotion ? .7 : _motion.value,
+                          onPet: () => _select(PipScene.pet),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 17),
+            const Text(
+              'Tap an action to see Pip react',
+              style: TextStyle(
+                color: Color(0xFF86737D),
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _SceneButton('♡ Pet', PipScene.pet, _scene, _select),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: _SceneButton(
+                    '⌨ Study',
+                    PipScene.study,
+                    _scene,
+                    _select,
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: _SceneButton('✦ Play', PipScene.play, _scene, _select),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: _SceneButton('☾ Rest', PipScene.rest, _scene, _select),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _SceneButton(
+                    '₹ Money in',
+                    PipScene.income,
+                    _scene,
+                    _select,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _SceneButton(
+                    '🧾 Big bill',
+                    PipScene.bigPayment,
+                    _scene,
+                    _select,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            Text(
+              _title(_scene),
+              style: const TextStyle(
+                color: plum,
+                fontSize: 19,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              _description(_scene),
+              style: const TextStyle(
+                color: Color(0xFF86737D),
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(17),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFDF9),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'TINY FACT',
+                    style: TextStyle(
+                      color: rose,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  SizedBox(height: 5),
+                  Text(
+                    'The ₹ symbol was adopted in 2010.',
+                    style: TextStyle(color: plum, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _title(PipScene scene) => switch (scene) {
+  PipScene.study => 'Pip is studying',
+  PipScene.pet => 'Pip feels loved',
+  PipScene.play => 'Pip is playing',
+  PipScene.rest => 'Pip is resting',
+  PipScene.income => 'Pip is celebrating',
+  PipScene.bigPayment => 'Pip needs a second',
+};
+
+String _description(PipScene scene) => switch (scene) {
+  PipScene.study => 'Eyes wander, little paws type, and the laptop glows.',
+  PipScene.pet => 'A squish, a bounce, and a handful of hearts.',
+  PipScene.play => 'A tiny bounce break for your tiny roommate.',
+  PipScene.rest => 'Even a budget buddy needs a nap.',
+  PipScene.income => 'Money came in. A little celebration is allowed.',
+  PipScene.bigPayment => 'That was a big one. Breathe, then check the budget.',
+};
+
+class _SceneButton extends StatelessWidget {
+  const _SceneButton(this.label, this.scene, this.selected, this.onTap);
+  final String label;
+  final PipScene scene;
+  final PipScene selected;
+  final ValueChanged<PipScene> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = scene == selected;
+    return Semantics(
+      selected: active,
+      button: true,
+      child: GestureDetector(
+        onTap: () => onTap(scene),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 12),
+          decoration: BoxDecoration(
+            color: active ? const Color(0xFFB65488) : const Color(0xFFFFFDF9),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: const Color(0xFFDCADC6)),
+            boxShadow: const [
+              BoxShadow(color: Color(0x408D4570), offset: Offset(2, 4)),
+            ],
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: active ? Colors.white : const Color(0xFFB65488),
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PipStage extends StatelessWidget {
+  const _PipStage({
+    required this.scene,
+    required this.phase,
+    required this.onPet,
+  });
+  final PipScene scene;
+  final double phase;
+  final VoidCallback onPet;
+
+  @override
+  Widget build(BuildContext context) {
+    final rhythm = math.sin(phase * math.pi * 4);
+    final study = scene == PipScene.study;
+    final rest = scene == PipScene.rest;
+    final income = scene == PipScene.income;
+    final big = scene == PipScene.bigPayment;
+    final pet = scene == PipScene.pet;
+    final lively = pet || scene == PipScene.play || income;
+    final bounce = lively ? math.sin(phase * math.pi * 4).abs() * -9 : 0.0;
+    final tumble = big && phase > .18 && phase < .46
+        ? math.sin((phase - .18) / .28 * math.pi) * .55
+        : 0.0;
+    final bubble = study ? phase > .55 && phase < .88 : true;
+    final speech = switch (scene) {
+      PipScene.study => 'Shhh… I’m studying! 📚',
+      PipScene.pet => 'Okay… one more pet. ♡',
+      PipScene.play => 'Five minute break? ✦',
+      PipScene.rest => 'Zzz… just a little nap.',
+      PipScene.income => 'Wait—we got money?! ✨',
+      PipScene.bigPayment => 'OMGGG—that’s a lot! 😵',
+    };
+    return SizedBox(
+      width: 354,
+      height: 368,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xFFFAE7F0),
+                borderRadius: BorderRadius.circular(26),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 30,
+            top: 274,
+            width: 324,
+            height: 48,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xFFEED8E3),
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+          ),
+          if (study) ...[
+            Transform.translate(
+              offset: Offset(0, phase < .14 ? 30 * (1 - phase / .14) : 0),
+              child: const _Books(),
+            ),
+          ],
+          if (income) ...[
+            for (var i = 0; i < 5; i++)
+              Positioned(
+                left: 40.0 + i * 60,
+                top: ((phase * 420 + i * 71) % 300) - 25,
+                child: Transform.rotate(
+                  angle: phase * 4 + i.toDouble(),
+                  child: const Text(
+                    '₹',
+                    style: TextStyle(
+                      color: Color(0xFFC98B4C),
+                      fontSize: 25,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+          if (big)
+            Positioned(
+              left: 265,
+              top: 172 + 35 * math.sin(phase * math.pi * 2),
+              child: Transform.rotate(
+                angle: -.16,
+                child: const Icon(
+                  Icons.receipt_long_rounded,
+                  color: Color(0xFF9F5D8A),
+                  size: 54,
+                ),
+              ),
+            ),
+          Positioned(
+            left: 57,
+            top: 80 + rhythm * (rest ? 1.5 : 3) + bounce,
+            child: GestureDetector(
+              onTap: onPet,
+              child: Transform.rotate(
+                angle: tumble,
+                child: _PipRig(phase: phase, scene: scene),
+              ),
+            ),
+          ),
+          if (study)
+            Transform.translate(
+              offset: Offset(0, phase < .11 ? 28 * (1 - phase / .11) : 0),
+              child: _Laptop(phase: phase),
+            ),
+          if (pet)
+            for (var i = 0; i < 3; i++)
+              Positioned(
+                left: 95.0 + i * 43,
+                top: 90 - phase * 40 - i * 12,
+                child: Opacity(
+                  opacity: (1 - phase).clamp(0, 1),
+                  child: const Icon(
+                    Icons.favorite_rounded,
+                    color: Color(0xFFE47DA8),
+                    size: 23,
+                  ),
+                ),
+              ),
+          if (rest)
+            Positioned(
+              left: 198,
+              top: 74 - rhythm * 3,
+              child: const Text(
+                'z z z',
+                style: TextStyle(
+                  color: Color(0xFF9F73A7),
+                  fontSize: 25,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          if (bubble)
+            Positioned(
+              left: 184,
+              top: 41,
+              width: 170,
+              height: 72,
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFDF9),
+                  borderRadius: BorderRadius.circular(17),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x179F5D8A),
+                      blurRadius: 12,
+                      offset: Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  speech,
+                  style: const TextStyle(
+                    color: Color(0xFF3D2B38),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PipRig extends StatelessWidget {
+  const _PipRig({required this.phase, required this.scene});
+  final double phase;
+  final PipScene scene;
+
+  @override
+  Widget build(BuildContext context) {
+    final study = scene == PipScene.study;
+    final rest = scene == PipScene.rest;
+    final glance = study ? math.sin(phase * math.pi * 2) * 3 : 0.0;
+    final paws = study ? math.sin(phase * math.pi * 28) * 5 : 0.0;
+    return SizedBox(
+      width: 180,
+      height: 180,
+      child: Stack(
+        children: [
+          _part('feet', 57.7, 128, 64.6, 19.1),
+          _part('body', 39.2, 31.5, 101.6, 110.6),
+          _part(
+            'ears',
+            53.9,
+            45,
+            72.2,
+            20,
+            rotation: math.sin(phase * math.pi * 4) * .025,
+          ),
+          _part('paw_left', 44, 99, 17.7, 21.8, dy: paws),
+          _part('paw_right', 118.3, 99, 17.7, 21.8, dy: -paws),
+          _part('paw_line', 65.7, 107, 66, 12),
+          _part('cheek', 54, 91, 16, 10),
+          _part('cheek', 110, 91, 16, 10),
+          if (rest) ...[
+            const Positioned(
+              left: 69,
+              top: 82,
+              child: Text(
+                '⌣',
+                style: TextStyle(
+                  color: Color(0xFF5F477D),
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            const Positioned(
+              left: 104,
+              top: 82,
+              child: Text(
+                '⌣',
+                style: TextStyle(
+                  color: Color(0xFF5F477D),
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ] else ...[
+            _part('eye_left', 68.7, 79.5, 8.6, 11, dx: glance),
+            _part('eye_right', 102.7, 79.5, 8.6, 11, dx: glance),
+            _part('highlight_left', 70.3, 81.8, 2.8, 2.8, dx: glance),
+            _part('highlight_right', 104.3, 81.8, 2.8, 2.8, dx: glance),
+          ],
+          _part('mouth', 83.9, 97, 13, 4),
+        ],
+      ),
+    );
+  }
+}
+
+class _Books extends StatelessWidget {
+  const _Books();
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      _part('lavender_book', 265, 234, 77, 43),
+      _part('mint_book', 269, 221, 67, 40),
+      _part('notebook', 281, 213, 44, 29),
+    ],
+  );
+}
+
+class _Laptop extends StatelessWidget {
+  const _Laptop({required this.phase});
+  final double phase;
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      _part('screen_frame', 139.5, 210.9, 110.4, 67.9),
+      _part(
+        'screen_glow',
+        147.5,
+        219.4,
+        94.9,
+        50.9,
+        opacity: .75 + .25 * math.sin(phase * math.pi * 8).abs(),
+      ),
+      _part('base_shell', 120.2, 265.3, 120.9, 39.1),
+      _part('hinge', 147.2, 267, 81.6, 11.9),
+      _part('keyboard', 135.3, 269.5, 92.6, 20.8),
+      _part('trackpad', 157.2, 285.3, 32.5, 8.7),
+    ],
+  );
+}
+
+Widget _part(
+  String name,
+  double x,
+  double y,
+  double width,
+  double height, {
+  double dx = 0,
+  double dy = 0,
+  double rotation = 0,
+  double opacity = 1,
+}) => Positioned(
+  left: x,
+  top: y,
+  width: width,
+  height: height,
+  child: Opacity(
+    opacity: opacity,
+    child: Transform.translate(
+      offset: Offset(dx, dy),
+      child: Transform.rotate(
+        angle: rotation,
+        child: SvgPicture.asset('assets/pip/study/$name.svg', fit: BoxFit.fill),
+      ),
+    ),
+  ),
+);

@@ -5,6 +5,7 @@ import 'data/ledger_database.dart';
 import 'data/money.dart';
 import 'design/palette.dart';
 import 'features/insights/insights_screen.dart';
+import 'features/pip/pip_screen.dart';
 import 'features/splits/splits_screen.dart';
 
 void main() {
@@ -40,6 +41,7 @@ class _TodayScreenState extends State<TodayScreen> {
   int? _monthlyBudget;
   bool _loading = true;
   String? _error;
+  PipScene _pipScene = PipScene.study;
 
   @override
   void initState() {
@@ -91,8 +93,11 @@ class _TodayScreenState extends State<TodayScreen> {
       return;
     }
     await _refresh();
-    if (!mounted) {
-      return;
+    if (!mounted) return;
+    if (_expenses.any(
+      (expense) => expense.id == id && expense.displayedPaise >= 100000,
+    )) {
+      setState(() => _pipScene = PipScene.bigPayment);
     }
     HapticFeedback.lightImpact();
     await showModalBottomSheet<void>(
@@ -122,6 +127,13 @@ class _TodayScreenState extends State<TodayScreen> {
     await _refresh();
   }
 
+  Future<void> _openPip() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => PipScreen(initialScene: _pipScene)),
+    );
+  }
+
   Future<void> _addIncome() async {
     final saved = await showModalBottomSheet<bool>(
       context: context,
@@ -134,6 +146,7 @@ class _TodayScreenState extends State<TodayScreen> {
     );
     if (saved == true) {
       await _refresh();
+      if (mounted) setState(() => _pipScene = PipScene.income);
     }
   }
 
@@ -364,42 +377,51 @@ class _TodayScreenState extends State<TodayScreen> {
               ],
             ),
             const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(17),
-              decoration: BoxDecoration(
-                color: lavender,
-                borderRadius: BorderRadius.circular(23),
-              ),
-              child: const Row(
-                children: [
-                  Text(
-                    '◕ ᴗ ◕',
-                    style: TextStyle(
-                      color: violet,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
+            InkWell(
+              onTap: _openPip,
+              borderRadius: BorderRadius.circular(23),
+              child: Container(
+                padding: const EdgeInsets.all(17),
+                decoration: BoxDecoration(
+                  color: lavender,
+                  borderRadius: BorderRadius.circular(23),
+                ),
+                child: Row(
+                  children: [
+                    const Text(
+                      '✦',
+                      style: TextStyle(
+                        color: violet,
+                        fontSize: 30,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
-                  ),
-                  SizedBox(width: 15),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Pip is studying 📚',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
+                    const SizedBox(width: 15),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _pipScene == PipScene.income
+                                ? 'Pip is celebrating ✨'
+                                : _pipScene == PipScene.bigPayment
+                                ? 'Pip saw that big bill 🧾'
+                                : 'Pip is studying 📚',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '“Shhh… one tiny deadline!”',
-                          style: TextStyle(color: muted, fontSize: 13),
-                        ),
-                      ],
+                          const Text(
+                            'Tap to visit, pet, and play.',
+                            style: TextStyle(color: muted, fontSize: 13),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    const Icon(Icons.arrow_forward_rounded, color: violet),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 33),
