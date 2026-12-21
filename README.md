@@ -2,6 +2,8 @@
 
 A free, open-source, offline-first spending companion for Android and iOS. Built for students in India, but usable by anyone. No account, ads, loans, Pay Later, or paid core features.
 
+**Created and directed by [@Pragylucky](https://github.com/Pragylucky).** The product vision, student-first requirements, Pip's personality, and visual direction come from Pragylucky. Implementation is being developed collaboratively with Codex. See [CONTRIBUTORS.md](CONTRIBUTORS.md) for credits.
+
 ## Current status
 
 This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, local friend splits with equal/custom shares and settlements, monthly insights, an interactive Pip studio, a first theme studio, manual ledger backup/restore, and an initial sourced Student Perks catalog. The full Pip personality system and a large sourced fact library are still in development. Make a backup before testing with important financial records; backup/restore has not yet been exercised on physical Android and iOS devices.
