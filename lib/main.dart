@@ -6,6 +6,7 @@ import 'data/money.dart';
 import 'design/palette.dart';
 import 'design/theme_spec.dart';
 import 'features/insights/insights_screen.dart';
+import 'features/backup/backup_screen.dart';
 import 'features/pip/pip_screen.dart';
 import 'features/splits/splits_screen.dart';
 import 'features/themes/theme_studio_screen.dart';
@@ -166,6 +167,14 @@ class _TodayScreenState extends State<TodayScreen> {
       context,
       MaterialPageRoute(builder: (_) => const ThemeStudioScreen()),
     );
+  }
+
+  Future<void> _openBackup() async {
+    final restored = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const BackupScreen()),
+    );
+    if (restored == true) await _refresh();
   }
 
   Future<void> _addIncome() async {
@@ -462,6 +471,12 @@ class _TodayScreenState extends State<TodayScreen> {
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _openBackup,
+              icon: const Icon(Icons.backup_outlined, size: 18),
+              label: const Text('Back up your data'),
             ),
             const SizedBox(height: 33),
             Row(
