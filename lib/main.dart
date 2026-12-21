@@ -223,6 +223,22 @@ class _TodayScreenState extends State<TodayScreen> {
     }
   }
 
+  Future<void> _reflectOnExpense(ExpenseRecord expense) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFFFFFCFA),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => ReflectionSheet(
+        transactionId: expense.id,
+        existingReasonTag: expense.reasonTag,
+        isEditing: true,
+      ),
+    );
+    await _refresh();
+  }
+
   Future<void> _deleteExpense(ExpenseRecord expense) async {
     await LedgerDatabase.instance.deleteExpense(expense.id);
     await _refresh();
@@ -532,6 +548,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 (expense) => _ExpenseTile(
                   expense: expense,
                   onEdit: () => _editExpense(expense),
+                  onReflect: () => _reflectOnExpense(expense),
                   onDelete: () => _deleteExpense(expense),
                 ),
               ),
@@ -556,10 +573,12 @@ class _ExpenseTile extends StatelessWidget {
   const _ExpenseTile({
     required this.expense,
     required this.onEdit,
+    required this.onReflect,
     required this.onDelete,
   });
   final ExpenseRecord expense;
   final VoidCallback onEdit;
+  final VoidCallback onReflect;
   final VoidCallback onDelete;
   @override
   Widget build(BuildContext context) => Padding(
@@ -614,6 +633,19 @@ class _ExpenseTile extends StatelessWidget {
                   '${categories[expense.categoryId]} · ${expense.splitBillId == null ? expense.method : 'Your share'}',
                   style: TextStyle(color: muted, fontSize: 12),
                 ),
+                if (expense.rating != null)
+                  Text(
+                    switch (expense.rating) {
+                      'worth' => '♡ Worth it',
+                      'regret' => '↺ Regret',
+                      _ => '• Neutral',
+                    },
+                    style: TextStyle(
+                      color: violet,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -623,8 +655,16 @@ class _ExpenseTile extends StatelessWidget {
           ),
           PopupMenuButton<String>(
             tooltip: 'Expense options',
-            onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
+            onSelected: (value) {
+              if (value == 'edit') onEdit();
+              if (value == 'reflect') onReflect();
+              if (value == 'delete') onDelete();
+            },
             itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: 'reflect',
+                child: Text('Rate this purchase'),
+              ),
               if (expense.splitBillId == null)
                 const PopupMenuItem(value: 'edit', child: Text('Edit')),
               const PopupMenuItem(value: 'delete', child: Text('Delete')),
@@ -1037,8 +1077,15 @@ class _AmountSheetState extends State<_AmountSheet> {
 }
 
 class ReflectionSheet extends StatefulWidget {
-  const ReflectionSheet({required this.transactionId, super.key});
+  const ReflectionSheet({
+    required this.transactionId,
+    this.existingReasonTag,
+    this.isEditing = false,
+    super.key,
+  });
   final String transactionId;
+  final String? existingReasonTag;
+  final bool isEditing;
   @override
   State<ReflectionSheet> createState() => _ReflectionSheetState();
 }
@@ -1046,6 +1093,12 @@ class ReflectionSheet extends StatefulWidget {
 class _ReflectionSheetState extends State<ReflectionSheet> {
   bool _saving = false;
   String? _reasonTag;
+  @override
+  void initState() {
+    super.initState();
+    _reasonTag = widget.existingReasonTag;
+  }
+
   Future<void> _rate(String rating) async {
     setState(() => _saving = true);
     try {
@@ -1075,7 +1128,7 @@ class _ReflectionSheetState extends State<ReflectionSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Saved ✨',
+          widget.isEditing ? 'YOUR REFLECTION' : 'Saved ✨',
           style: TextStyle(color: violet, fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 6),

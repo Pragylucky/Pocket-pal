@@ -43,6 +43,7 @@ void main() {
 
     await ledger.rateExpense(id, 'regret', reasonTag: 'impulse');
     expect((await ledger.expenses()).single.rating, 'regret');
+    expect((await ledger.expenses()).single.reasonTag, 'impulse');
 
     await ledger.updateExpense(
       id: id,

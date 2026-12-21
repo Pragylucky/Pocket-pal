@@ -22,6 +22,7 @@ class ExpenseRecord {
     required this.occurredAt,
     this.note,
     this.rating,
+    this.reasonTag,
     this.splitBillId,
     this.ownSharePaise,
   });
@@ -33,6 +34,7 @@ class ExpenseRecord {
   final DateTime occurredAt;
   final String? note;
   final String? rating;
+  final String? reasonTag;
   final String? splitBillId;
   final int? ownSharePaise;
   int get displayedPaise => ownSharePaise ?? amountPaise;
@@ -45,6 +47,7 @@ class ExpenseRecord {
     occurredAt: DateTime.parse(row['occurred_at'] as String).toLocal(),
     note: row['note'] as String?,
     rating: row['rating'] as String?,
+    reasonTag: row['reason_tag'] as String?,
     splitBillId: row['split_bill_id'] as String?,
     ownSharePaise: row['own_share_paise'] as int?,
   );
@@ -608,7 +611,7 @@ class LedgerDatabase {
     final db = await database;
     final rows = await db.rawQuery(
       '''
-      SELECT t.*, r.rating, b.id AS split_bill_id,
+      SELECT t.*, r.rating, r.reason_tag, b.id AS split_bill_id,
              s.amount_paise AS own_share_paise
       FROM transactions t
       LEFT JOIN reflections r ON r.transaction_id = t.id
