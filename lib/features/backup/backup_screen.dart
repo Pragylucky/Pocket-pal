@@ -27,13 +27,15 @@ class _BackupScreenState extends State<BackupScreen> {
         mimeType: 'application/json',
         bytes: Uint8List.fromList(utf8.encode(source)),
       );
-      if (mounted && saved != null)
+      if (mounted && saved != null) {
         _message('Backup saved. Keep the file private.');
+      }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         _message(
           error is FormatException ? error.message : 'Could not create backup.',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -85,12 +87,13 @@ class _BackupScreenState extends State<BackupScreen> {
       HapticFeedback.mediumImpact();
       Navigator.pop(context, true);
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         _message(
           error is FormatException
               ? error.message
               : 'Could not restore backup. Your current data was kept.',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

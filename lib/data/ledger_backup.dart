@@ -142,8 +142,9 @@ class LedgerBackup {
     final parsed = <String, List<Map<String, Object?>>>{};
     for (final table in _tables) {
       final rawRows = rawTables[table];
-      if (rawRows is! List)
+      if (rawRows is! List) {
         throw const FormatException('Invalid backup table.');
+      }
       parsed[table] = [
         for (final row in rawRows)
           if (row is Map<String, dynamic> &&
