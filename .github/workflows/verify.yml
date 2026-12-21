@@ -39,3 +39,19 @@ jobs:
           name: pocket-pal-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
+
+  ios-compile:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+          pub-cache: true
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Compile iOS simulator app
+        run: flutter build ios --simulator --debug --no-codesign
