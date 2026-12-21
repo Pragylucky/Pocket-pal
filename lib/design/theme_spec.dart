@@ -139,21 +139,25 @@ class PocketThemeSpec {
   String toPrettyJson() => const JsonEncoder.withIndent('  ').convert(toJson());
 
   static PocketThemeSpec fromJsonString(String source) {
-    if (source.length > 8192)
+    if (source.length > 8192) {
       throw const FormatException('Theme file is too large.');
+    }
     final data = jsonDecode(source);
-    if (data is! Map<String, dynamic>)
+    if (data is! Map<String, dynamic>) {
       throw const FormatException('Theme must be a JSON object.');
+    }
     _keys(data, {'schemaVersion', 'name', 'tokens'});
-    if (data['schemaVersion'] != 1)
+    if (data['schemaVersion'] != 1) {
       throw const FormatException('Unsupported theme version.');
+    }
     final name = data['name'];
     if (name is! String || name.trim().isEmpty || name.length > 40) {
       throw const FormatException('Theme name must be 1–40 characters.');
     }
     final tokens = data['tokens'];
-    if (tokens is! Map<String, dynamic>)
+    if (tokens is! Map<String, dynamic>) {
       throw const FormatException('Missing tokens.');
+    }
     _keys(tokens, {
       'colors',
       'fontScale',
@@ -162,8 +166,9 @@ class PocketThemeSpec {
       'motionScale',
     });
     final colors = tokens['colors'];
-    if (colors is! Map<String, dynamic>)
+    if (colors is! Map<String, dynamic>) {
       throw const FormatException('Missing colors.');
+    }
     _keys(colors, {'background', 'surface', 'ink', 'accent', 'soft', 'muted'});
     final spec = PocketThemeSpec(
       name: name.trim(),

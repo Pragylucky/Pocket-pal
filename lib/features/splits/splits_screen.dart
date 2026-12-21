@@ -184,7 +184,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
               Container(
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
-                  color: ink,
+                  color: heroCard,
                   borderRadius: BorderRadius.circular(29),
                 ),
                 child: Row(
@@ -282,7 +282,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Material(
-                      color: Colors.white,
+                      color: surface,
                       borderRadius: BorderRadius.circular(20),
                       child: InkWell(
                         onTap: balance == 0
@@ -362,7 +362,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(15),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: surface,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -453,7 +453,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
   Widget _emptyCard(String title, String subtitle) => Container(
     padding: const EdgeInsets.all(22),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: surface,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Column(

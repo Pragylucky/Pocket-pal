@@ -165,7 +165,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 Container(
                   padding: const EdgeInsets.all(23),
                   decoration: BoxDecoration(
-                    color: ink,
+                    color: heroCard,
                     borderRadius: BorderRadius.circular(28),
                   ),
                   child: Column(
@@ -214,7 +214,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: surface,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: categoriesSorted.isEmpty
@@ -272,7 +272,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: surface,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: snapshot.ratedEntries == 0

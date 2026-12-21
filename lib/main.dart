@@ -297,7 +297,7 @@ class _TodayScreenState extends State<TodayScreen> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: ink,
+                color: heroCard,
                 borderRadius: BorderRadius.circular(30),
               ),
               child: Column(
@@ -491,7 +491,7 @@ class _TodayScreenState extends State<TodayScreen> {
               Container(
                 padding: const EdgeInsets.all(27),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: surface,
                   borderRadius: BorderRadius.circular(25),
                 ),
                 child: Column(
@@ -552,7 +552,7 @@ class _ExpenseTile extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: surface,
         borderRadius: BorderRadius.circular(21),
       ),
       child: Row(

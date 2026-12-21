@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
@@ -33,10 +32,11 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
       if (mounted) setState(() => _draft = store.active.value);
       HapticFeedback.selectionClick();
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         _message(
           error is FormatException ? error.message : 'Could not save theme.',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -60,19 +60,22 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
       );
       if (file == null) return;
       final length = file.lengthSync() ?? await file.length();
-      if (length != null && length > 8192)
+      if (length != null && length > 8192) {
         throw const FormatException('Theme file is too large.');
+      }
       final bytes = await file.readAsBytes();
-      if (bytes.length > 8192)
+      if (bytes.length > 8192) {
         throw const FormatException('Theme file is too large.');
+      }
       await _apply(PocketThemeSpec.fromJsonString(utf8.decode(bytes)));
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         _message(
           error is FormatException
               ? error.message
               : 'Could not open theme file.',
         );
+      }
     }
   }
 
@@ -124,8 +127,9 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
     try {
       await _apply(PocketThemeSpec.fromJsonString(imported));
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         _message(error is FormatException ? error.message : 'Invalid JSON.');
+      }
     }
   }
 
