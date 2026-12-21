@@ -1,7 +1,9 @@
 import 'dart:ui';
 
-const ink = Color(0xFF30263E);
-const violet = Color(0xFF7051B5);
-const lavender = Color(0xFFEDE4FA);
-const paper = Color(0xFFFAF6F2);
-const muted = Color(0xFF766D7C);
+import 'theme_spec.dart';
+
+Color get ink => PocketThemeStore.instance.active.value.ink;
+Color get violet => PocketThemeStore.instance.active.value.accent;
+Color get lavender => PocketThemeStore.instance.active.value.soft;
+Color get paper => PocketThemeStore.instance.active.value.background;
+Color get muted => PocketThemeStore.instance.active.value.muted;

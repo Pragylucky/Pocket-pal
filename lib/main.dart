@@ -4,27 +4,54 @@ import 'package:flutter/services.dart';
 import 'data/ledger_database.dart';
 import 'data/money.dart';
 import 'design/palette.dart';
+import 'design/theme_spec.dart';
 import 'features/insights/insights_screen.dart';
 import 'features/pip/pip_screen.dart';
 import 'features/splits/splits_screen.dart';
+import 'features/themes/theme_studio_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const PocketPalApp());
 }
 
-class PocketPalApp extends StatelessWidget {
+class PocketPalApp extends StatefulWidget {
   const PocketPalApp({super.key});
+
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Pocket Pal',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      useMaterial3: true,
-      scaffoldBackgroundColor: paper,
-      colorScheme: ColorScheme.fromSeed(seedColor: violet, surface: paper),
-    ),
-    home: const TodayScreen(),
+  State<PocketPalApp> createState() => _PocketPalAppState();
+}
+
+class _PocketPalAppState extends State<PocketPalApp> {
+  @override
+  void initState() {
+    super.initState();
+    PocketThemeStore.instance.load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<PocketThemeSpec>(
+    valueListenable: PocketThemeStore.instance.active,
+    builder: (_, spec, _) {
+      final base = ThemeData(
+        useMaterial3: true,
+        brightness: spec.isDark ? Brightness.dark : Brightness.light,
+        scaffoldBackgroundColor: spec.background,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: spec.accent,
+          brightness: spec.isDark ? Brightness.dark : Brightness.light,
+          surface: spec.surface,
+        ).copyWith(primary: spec.accent, onSurface: spec.ink),
+      );
+      return MaterialApp(
+        title: 'Pocket Pal',
+        debugShowCheckedModeBanner: false,
+        theme: base.copyWith(
+          textTheme: base.textTheme.apply(fontSizeFactor: spec.fontScale),
+        ),
+        home: const TodayScreen(),
+      );
+    },
   );
 }
 
@@ -134,6 +161,13 @@ class _TodayScreenState extends State<TodayScreen> {
     );
   }
 
+  Future<void> _openThemes() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const ThemeStudioScreen()),
+    );
+  }
+
   Future<void> _addIncome() async {
     final saved = await showModalBottomSheet<bool>(
       context: context,
@@ -210,7 +244,7 @@ class _TodayScreenState extends State<TodayScreen> {
           children: [
             Row(
               children: [
-                const Text('✦', style: TextStyle(fontSize: 27, color: violet)),
+                Text('✦', style: TextStyle(fontSize: 27, color: violet)),
                 const SizedBox(width: 7),
                 const Text(
                   'pocket pal',
@@ -226,6 +260,11 @@ class _TodayScreenState extends State<TodayScreen> {
                   tooltip: 'Insights',
                   icon: const Icon(Icons.insights_rounded),
                 ),
+                IconButton(
+                  onPressed: _openThemes,
+                  tooltip: 'Themes',
+                  icon: const Icon(Icons.palette_outlined),
+                ),
                 TextButton.icon(
                   onPressed: _openSplits,
                   icon: const Icon(Icons.group_outlined, size: 19),
@@ -234,7 +273,7 @@ class _TodayScreenState extends State<TodayScreen> {
               ],
             ),
             const SizedBox(height: 39),
-            const Text(
+            Text(
               'YOUR MONEY, YOUR MOOD',
               style: TextStyle(
                 color: violet,
@@ -244,7 +283,7 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Make room for\nwhat matters.',
               style: TextStyle(
                 color: ink,
@@ -388,7 +427,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Text(
+                    Text(
                       '✦',
                       style: TextStyle(
                         color: violet,
@@ -412,14 +451,14 @@ class _TodayScreenState extends State<TodayScreen> {
                               fontWeight: FontWeight.w900,
                             ),
                           ),
-                          const Text(
+                          Text(
                             'Tap to visit, pet, and play.',
                             style: TextStyle(color: muted, fontSize: 13),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.arrow_forward_rounded, color: violet),
+                    Icon(Icons.arrow_forward_rounded, color: violet),
                   ],
                 ),
               ),
@@ -439,7 +478,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
                 Text(
                   '${_expenses.length} entries',
-                  style: const TextStyle(color: muted, fontSize: 13),
+                  style: TextStyle(color: muted, fontSize: 13),
                 ),
               ],
             ),
@@ -455,7 +494,7 @@ class _TodayScreenState extends State<TodayScreen> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(25),
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -465,7 +504,7 @@ class _TodayScreenState extends State<TodayScreen> {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    SizedBox(height: 6),
+                    const SizedBox(height: 6),
                     Text(
                       'Log your first expense. No account or bank connection needed.',
                       style: TextStyle(color: muted),
@@ -558,7 +597,7 @@ class _ExpenseTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   '${categories[expense.categoryId]} · ${expense.splitBillId == null ? expense.method : 'Your share'}',
-                  style: const TextStyle(color: muted, fontSize: 12),
+                  style: TextStyle(color: muted, fontSize: 12),
                 ),
               ],
             ),
@@ -680,7 +719,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
         children: [
           Text(
             widget.existing == null ? 'NEW EXPENSE' : 'EDIT EXPENSE',
-            style: const TextStyle(
+            style: TextStyle(
               color: violet,
               fontSize: 11,
               fontWeight: FontWeight.w900,
@@ -887,7 +926,7 @@ class _AmountSheetState extends State<_AmountSheet> {
           children: [
             Text(
               isBudget ? 'MONTHLY PLAN' : 'MONEY IN',
-              style: const TextStyle(
+              style: TextStyle(
                 color: violet,
                 fontSize: 11,
                 fontWeight: FontWeight.w900,
@@ -1020,7 +1059,7 @@ class _ReflectionSheetState extends State<ReflectionSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Saved ✨',
           style: TextStyle(color: violet, fontWeight: FontWeight.w900),
         ),
@@ -1033,7 +1072,7 @@ class _ReflectionSheetState extends State<ReflectionSheet> {
             letterSpacing: -1,
           ),
         ),
-        const Text('Optional. No judgement.', style: TextStyle(color: muted)),
+        Text('Optional. No judgement.', style: TextStyle(color: muted)),
         const SizedBox(height: 17),
         const Text(
           'Quick reason (optional)',
@@ -1081,10 +1120,7 @@ class _ReflectionSheetState extends State<ReflectionSheet> {
                 ),
                 child: Text(
                   '$icon  $label',
-                  style: const TextStyle(
-                    color: ink,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: TextStyle(color: ink, fontWeight: FontWeight.w800),
                 ),
               ),
             ),

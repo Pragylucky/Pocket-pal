@@ -111,7 +111,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ],
               ),
               const SizedBox(height: 29),
-              const Text(
+              Text(
                 'A CLEARER PICTURE',
                 style: TextStyle(
                   color: violet,
@@ -121,7 +121,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
               ),
               const SizedBox(height: 7),
-              const Text(
+              Text(
                 'Notice your\npatterns.',
                 style: TextStyle(
                   color: ink,
@@ -218,7 +218,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: categoriesSorted.isEmpty
-                      ? const Text(
+                      ? Text(
                           'No spending here yet.',
                           style: TextStyle(color: muted),
                         )
@@ -276,7 +276,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: snapshot.ratedEntries == 0
-                      ? const Text(
+                      ? Text(
                           'Rate a purchase to see this view.',
                           style: TextStyle(color: muted),
                         )
@@ -306,7 +306,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'A trigger appears after at least two rated regrets share a reason.',
                   style: TextStyle(color: muted, fontSize: 13),
                 ),
@@ -318,7 +318,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: repeatReasons.isEmpty
-                      ? const Text(
+                      ? Text(
                           'No repeat trigger yet. One purchase is not a pattern.',
                           style: TextStyle(color: ink),
                         )
@@ -339,7 +339,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                                     ),
                                     Text(
                                       '${entry.value} regrets',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: violet,
                                         fontWeight: FontWeight.w900,
                                       ),

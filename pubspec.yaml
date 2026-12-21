@@ -38,6 +38,7 @@ dependencies:
   uuid: ^4.7.0
   material_ui: ^1.14.0
   flutter_svg: ^2.6.0
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:

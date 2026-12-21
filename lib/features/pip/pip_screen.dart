@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../data/ledger_database.dart';
+import '../../design/theme_spec.dart';
 
 enum PipScene { study, pet, play, rest, income, bigPayment }
 
@@ -98,6 +99,7 @@ class _PipScreenState extends State<PipScreen>
     const plum = Color(0xFF3D2B38);
     const rose = Color(0xFFB65488);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final motionScale = PocketThemeStore.instance.active.value.motionScale;
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF5EE),
@@ -152,7 +154,10 @@ class _PipScreenState extends State<PipScreen>
                         child: _PipStage(
                           scene: _scene,
                           personality: _personality,
-                          phase: reduceMotion ? .7 : _motion.value,
+                          phase: reduceMotion || motionScale == 0
+                              ? .7
+                              : _motion.value,
+                          intensity: reduceMotion ? 0 : motionScale,
                           onPet: () => _select(PipScene.pet),
                         ),
                       ),
@@ -218,6 +223,24 @@ class _PipScreenState extends State<PipScreen>
               ],
             ),
             const SizedBox(height: 20),
+            Text(
+              _title(_scene),
+              style: const TextStyle(
+                color: plum,
+                fontSize: 19,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              _description(_scene),
+              style: const TextStyle(
+                color: Color(0xFF86737D),
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 20),
             const Text(
               'PIP’S PERSONALITY',
               style: TextStyle(
@@ -250,24 +273,6 @@ class _PipScreenState extends State<PipScreen>
                     ),
                   ),
               ],
-            ),
-            const SizedBox(height: 22),
-            Text(
-              _title(_scene),
-              style: const TextStyle(
-                color: plum,
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              _description(_scene),
-              style: const TextStyle(
-                color: Color(0xFF86737D),
-                fontSize: 13,
-                height: 1.4,
-              ),
             ),
             const SizedBox(height: 20),
             Container(
@@ -394,11 +399,13 @@ class _PipStage extends StatelessWidget {
     required this.scene,
     required this.personality,
     required this.phase,
+    required this.intensity,
     required this.onPet,
   });
   final PipScene scene;
   final PipPersonality personality;
   final double phase;
+  final double intensity;
   final VoidCallback onPet;
 
   @override
@@ -412,13 +419,16 @@ class _PipStage extends StatelessWidget {
     final lively = pet || scene == PipScene.play || income;
     final bounce = lively
         ? math.sin(phase * math.pi * 4).abs() *
-              (personality == PipPersonality.cheeky ? -14 : -10)
+              (personality == PipPersonality.cheeky ? -14 : -10) *
+              intensity
         : 0.0;
-    final incomeJump = income ? -36 * _motionBump(phase, .17, .32, .52) : 0.0;
-    final petSquish = _motionBump(phase, .10, .22, .32);
-    final petStretch = _motionBump(phase, .28, .37, .51);
+    final incomeJump = income
+        ? -36 * intensity * _motionBump(phase, .17, .32, .52)
+        : 0.0;
+    final petSquish = intensity * _motionBump(phase, .10, .22, .32);
+    final petStretch = intensity * _motionBump(phase, .28, .37, .51);
     final tumble = big && phase > .18 && phase < .46
-        ? math.sin((phase - .18) / .28 * math.pi) * 1.05
+        ? math.sin((phase - .18) / .28 * math.pi) * 1.05 * intensity
         : 0.0;
     final bubble = study ? phase > .55 && phase < .88 : true;
     final speech = _pipLine(scene, personality);
@@ -528,7 +538,11 @@ class _PipStage extends StatelessWidget {
             ),
           Positioned(
             left: 57,
-            top: 80 + rhythm * (rest ? 1.5 : 3) + bounce + incomeJump,
+            top:
+                80 +
+                rhythm * (rest ? 1.5 : 3) * intensity +
+                bounce +
+                incomeJump,
             child: GestureDetector(
               onTap: onPet,
               child: Transform.rotate(

@@ -160,7 +160,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
                 ],
               ),
               const SizedBox(height: 31),
-              const Text(
+              Text(
                 'BETTER TOGETHER',
                 style: TextStyle(
                   color: violet,
@@ -170,7 +170,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
                 ),
               ),
               const SizedBox(height: 7),
-              const Text(
+              Text(
                 'Keep the group\ntab clear.',
                 style: TextStyle(
                   color: ink,
@@ -262,7 +262,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
                   ),
                   Text(
                     '${_people.length} people',
-                    style: const TextStyle(color: muted),
+                    style: TextStyle(color: muted),
                   ),
                 ],
               ),
@@ -297,7 +297,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
                                 backgroundColor: lavender,
                                 child: Text(
                                   person.name.characters.first.toUpperCase(),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: violet,
                                     fontWeight: FontWeight.w900,
                                   ),
@@ -322,7 +322,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
                                         : balance > 0
                                         ? 'Owes you'
                                         : 'You owe',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: muted,
                                       fontSize: 12,
                                     ),
@@ -375,7 +375,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
                               color: lavender,
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Text(
+                            child: Text(
                               '↗',
                               style: TextStyle(fontSize: 23, color: violet),
                             ),
@@ -398,10 +398,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
                                 ),
                                 Text(
                                   'Paid by ${personName(bill.payerId)} · Total ${formatPaise(bill.totalPaise)}',
-                                  style: const TextStyle(
-                                    color: muted,
-                                    fontSize: 12,
-                                  ),
+                                  style: TextStyle(color: muted, fontSize: 12),
                                 ),
                               ],
                             ),
@@ -415,7 +412,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
-                              const Text(
+                              Text(
                                 'your share',
                                 style: TextStyle(color: muted, fontSize: 11),
                               ),
@@ -467,7 +464,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
           style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
         ),
         const SizedBox(height: 4),
-        Text(subtitle, style: const TextStyle(color: muted)),
+        Text(subtitle, style: TextStyle(color: muted)),
       ],
     ),
   );
@@ -638,7 +635,7 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'NEW SHARED BILL',
                 style: TextStyle(
                   color: violet,
@@ -795,10 +792,7 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
               else if (total != null)
                 Text(
                   'Your share: ${formatPaise(preview['self'] ?? 0)}',
-                  style: const TextStyle(
-                    color: violet,
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: TextStyle(color: violet, fontWeight: FontWeight.w900),
                 ),
               TextField(
                 controller: _note,
@@ -903,7 +897,7 @@ class _SettlementSheetState extends State<_SettlementSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'SETTLE UP',
             style: TextStyle(
               color: violet,
@@ -933,7 +927,7 @@ class _SettlementSheetState extends State<_SettlementSheet> {
             ),
           ),
           const SizedBox(height: 9),
-          const Text(
+          Text(
             'This records a settlement. Pocket Pal does not move money.',
             style: TextStyle(color: muted, fontSize: 12),
           ),

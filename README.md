@@ -4,7 +4,7 @@ A free, open-source, offline-first spending companion for Android and iOS. Built
 
 ## Current status
 
-This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, local friend splits with equal/custom shares and settlements, monthly insights, and an interactive Pip studio. Import/export, themes, the full Pip personality system, a large sourced fact library, and curated offers are still in development. Do not rely on this build as your only copy of important financial records; backup and restore are not implemented yet.
+This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, local friend splits with equal/custom shares and settlements, monthly insights, an interactive Pip studio, and a first theme studio. Ledger backup/restore, the full Pip personality system, a large sourced fact library, and curated offers are still in development. Do not rely on this build as your only copy of important financial records; backup and restore are not implemented yet.
 
 The approved visual and motion prototypes are being translated into native app components. Pip now uses bundled vector layers from the approved Figma design, with study, pet, play, rest, income, and big-payment reactions. Cozy, Cheeky, and Focused personalities change Pip's dialogue and are stored locally. The animation is a work in progress and can be disabled by the operating system's reduced-motion setting.
 
@@ -22,7 +22,32 @@ The initial project was generated with Flutter 3.50.3. Android and iOS folders a
 - All records are local in SQLite. Amounts are integer paise, never floating point.
 - Expenses and reflections have separate linked rows. Splits will reference their source transaction and use exact paise shares.
 - The app does not ask for banking credentials, read SMS, or collect other apps' notifications.
-- Theme import and export, data export and restore, and optional sync will be explicit user actions when implemented.
+- Theme JSON import and export are explicit user actions. Ledger backup and restore and optional sync will also require explicit action when implemented.
+
+## Themes
+
+Theme Studio includes four original presets, controls for font size, corner radius, spacing density, and motion intensity, and offline JSON import/export through the device file picker. Theme JSON contains only appearance tokens and never includes ledger data. The first pass applies the palette to app-level Material controls and the live preview; individual legacy screens are still being migrated to theme tokens. Theme files are limited to 8 KB, use schema version 1, and reject missing or unknown fields, malformed colors, out-of-range values, and low-contrast text.
+
+```json
+{
+  "schemaVersion": 1,
+  "name": "My theme",
+  "tokens": {
+    "colors": {
+      "background": "#FAF6F2",
+      "surface": "#FFFFFF",
+      "ink": "#30263E",
+      "accent": "#7051B5",
+      "soft": "#EDE4FA",
+      "muted": "#766D7C"
+    },
+    "fontScale": 1.0,
+    "cornerRadius": 24.0,
+    "spacingDensity": 1.0,
+    "motionScale": 1.0
+  }
+}
+```
 
 ## Roadmap
 

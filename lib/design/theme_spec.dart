@@ -1,0 +1,247 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/painting.dart';
+import 'package:flutter/foundation.dart';
+
+import '../data/ledger_database.dart';
+
+/// Portable, offline theme format. Financial data is never part of a theme.
+class PocketThemeSpec {
+  const PocketThemeSpec({
+    required this.name,
+    required this.background,
+    required this.surface,
+    required this.ink,
+    required this.accent,
+    required this.soft,
+    required this.muted,
+    required this.fontScale,
+    required this.cornerRadius,
+    required this.spacingDensity,
+    required this.motionScale,
+  });
+
+  final String name;
+  final Color background;
+  final Color surface;
+  final Color ink;
+  final Color accent;
+  final Color soft;
+  final Color muted;
+  final double fontScale;
+  final double cornerRadius;
+  final double spacingDensity;
+  final double motionScale;
+
+  static final presets = <PocketThemeSpec>[
+    const PocketThemeSpec(
+      name: 'Pocket Classic',
+      background: Color(0xFFFAF6F2),
+      surface: Color(0xFFFFFFFF),
+      ink: Color(0xFF30263E),
+      accent: Color(0xFF7051B5),
+      soft: Color(0xFFEDE4FA),
+      muted: Color(0xFF766D7C),
+      fontScale: 1,
+      cornerRadius: 24,
+      spacingDensity: 1,
+      motionScale: 1,
+    ),
+    const PocketThemeSpec(
+      name: 'Candy Cloud',
+      background: Color(0xFFFFF5EE),
+      surface: Color(0xFFFFFDF9),
+      ink: Color(0xFF3D2B38),
+      accent: Color(0xFF9E3E70),
+      soft: Color(0xFFFAE7F0),
+      muted: Color(0xFF786873),
+      fontScale: 1,
+      cornerRadius: 28,
+      spacingDensity: 1.06,
+      motionScale: 1,
+    ),
+    const PocketThemeSpec(
+      name: 'Night Library',
+      background: Color(0xFF211B29),
+      surface: Color(0xFF31283B),
+      ink: Color(0xFFF8F2FA),
+      accent: Color(0xFFD3B4FF),
+      soft: Color(0xFF483754),
+      muted: Color(0xFFCCBED1),
+      fontScale: 1,
+      cornerRadius: 18,
+      spacingDensity: 1,
+      motionScale: .8,
+    ),
+    const PocketThemeSpec(
+      name: 'Plain & Clear',
+      background: Color(0xFFF7F7F4),
+      surface: Color(0xFFFFFFFF),
+      ink: Color(0xFF22272B),
+      accent: Color(0xFF285C63),
+      soft: Color(0xFFE5EEED),
+      muted: Color(0xFF586167),
+      fontScale: 1.08,
+      cornerRadius: 12,
+      spacingDensity: 1.1,
+      motionScale: .4,
+    ),
+  ];
+
+  bool get isDark => background.computeLuminance() < .25;
+
+  PocketThemeSpec copyWith({
+    String? name,
+    Color? background,
+    Color? surface,
+    Color? ink,
+    Color? accent,
+    Color? soft,
+    Color? muted,
+    double? fontScale,
+    double? cornerRadius,
+    double? spacingDensity,
+    double? motionScale,
+  }) => PocketThemeSpec(
+    name: name ?? this.name,
+    background: background ?? this.background,
+    surface: surface ?? this.surface,
+    ink: ink ?? this.ink,
+    accent: accent ?? this.accent,
+    soft: soft ?? this.soft,
+    muted: muted ?? this.muted,
+    fontScale: fontScale ?? this.fontScale,
+    cornerRadius: cornerRadius ?? this.cornerRadius,
+    spacingDensity: spacingDensity ?? this.spacingDensity,
+    motionScale: motionScale ?? this.motionScale,
+  );
+
+  Map<String, Object> toJson() => {
+    'schemaVersion': 1,
+    'name': name,
+    'tokens': {
+      'colors': {
+        'background': _hex(background),
+        'surface': _hex(surface),
+        'ink': _hex(ink),
+        'accent': _hex(accent),
+        'soft': _hex(soft),
+        'muted': _hex(muted),
+      },
+      'fontScale': fontScale,
+      'cornerRadius': cornerRadius,
+      'spacingDensity': spacingDensity,
+      'motionScale': motionScale,
+    },
+  };
+
+  String toPrettyJson() => const JsonEncoder.withIndent('  ').convert(toJson());
+
+  static PocketThemeSpec fromJsonString(String source) {
+    if (source.length > 8192)
+      throw const FormatException('Theme file is too large.');
+    final data = jsonDecode(source);
+    if (data is! Map<String, dynamic>)
+      throw const FormatException('Theme must be a JSON object.');
+    _keys(data, {'schemaVersion', 'name', 'tokens'});
+    if (data['schemaVersion'] != 1)
+      throw const FormatException('Unsupported theme version.');
+    final name = data['name'];
+    if (name is! String || name.trim().isEmpty || name.length > 40) {
+      throw const FormatException('Theme name must be 1–40 characters.');
+    }
+    final tokens = data['tokens'];
+    if (tokens is! Map<String, dynamic>)
+      throw const FormatException('Missing tokens.');
+    _keys(tokens, {
+      'colors',
+      'fontScale',
+      'cornerRadius',
+      'spacingDensity',
+      'motionScale',
+    });
+    final colors = tokens['colors'];
+    if (colors is! Map<String, dynamic>)
+      throw const FormatException('Missing colors.');
+    _keys(colors, {'background', 'surface', 'ink', 'accent', 'soft', 'muted'});
+    final spec = PocketThemeSpec(
+      name: name.trim(),
+      background: _color(colors['background']),
+      surface: _color(colors['surface']),
+      ink: _color(colors['ink']),
+      accent: _color(colors['accent']),
+      soft: _color(colors['soft']),
+      muted: _color(colors['muted']),
+      fontScale: _number(tokens['fontScale'], .85, 1.3, 'fontScale'),
+      cornerRadius: _number(tokens['cornerRadius'], 8, 32, 'cornerRadius'),
+      spacingDensity: _number(
+        tokens['spacingDensity'],
+        .8,
+        1.2,
+        'spacingDensity',
+      ),
+      motionScale: _number(tokens['motionScale'], 0, 1, 'motionScale'),
+    );
+    if (_contrast(spec.ink, spec.surface) < 4.5 ||
+        _contrast(spec.ink, spec.background) < 4.5) {
+      throw const FormatException(
+        'Text needs more contrast against the background.',
+      );
+    }
+    return spec;
+  }
+}
+
+class PocketThemeStore {
+  PocketThemeStore._();
+  static final instance = PocketThemeStore._();
+  final active = ValueNotifier<PocketThemeSpec>(PocketThemeSpec.presets.first);
+
+  Future<void> load() async {
+    try {
+      final saved = await LedgerDatabase.instance.setting('theme.v1');
+      if (saved != null) active.value = PocketThemeSpec.fromJsonString(saved);
+    } catch (_) {
+      active.value = PocketThemeSpec.presets.first;
+    }
+  }
+
+  Future<void> save(PocketThemeSpec spec) async {
+    final validated = PocketThemeSpec.fromJsonString(spec.toPrettyJson());
+    await LedgerDatabase.instance.setSetting(
+      'theme.v1',
+      validated.toPrettyJson(),
+    );
+    active.value = validated;
+  }
+}
+
+void _keys(Map<String, dynamic> data, Set<String> expected) {
+  if (data.keys.toSet().difference(expected).isNotEmpty ||
+      expected.difference(data.keys.toSet()).isNotEmpty) {
+    throw const FormatException('Theme has missing or unknown fields.');
+  }
+}
+
+double _number(Object? value, double min, double max, String name) {
+  if (value is! num || !value.isFinite || value < min || value > max) {
+    throw FormatException('$name must be between $min and $max.');
+  }
+  return value.toDouble();
+}
+
+Color _color(Object? value) {
+  if (value is! String || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(value)) {
+    throw const FormatException('Colors must use #RRGGBB.');
+  }
+  return Color(int.parse(value.substring(1), radix: 16) | 0xFF000000);
+}
+
+String _hex(Color color) =>
+    '#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
+
+double _contrast(Color a, Color b) {
+  final x = a.computeLuminance(), y = b.computeLuminance();
+  return (math.max(x, y) + .05) / (math.min(x, y) + .05);
+}
