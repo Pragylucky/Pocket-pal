@@ -4,9 +4,9 @@ A free, open-source, offline-first spending companion for Android and iOS. Built
 
 ## Current status
 
-This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, local friend splits with equal/custom shares and settlements, and monthly insights. Import/export, themes, the full Pip animation system, and curated offers are still in development. Do not rely on this build as your only copy of important financial records; backup and restore are not implemented yet.
+This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, local friend splits with equal/custom shares and settlements, monthly insights, and an interactive Pip studio. Import/export, themes, the full Pip personality system, a large sourced fact library, and curated offers are still in development. Do not rely on this build as your only copy of important financial records; backup and restore are not implemented yet.
 
-The approved visual and motion prototypes are being translated into native app components. The small Pip face on the current Today screen is temporary; the articulated character is a later milestone.
+The approved visual and motion prototypes are being translated into native app components. Pip now uses bundled vector layers from the approved Figma design, with study, pet, play, rest, income, and big-payment reactions. The animation is a work in progress and can be disabled by the operating system's reduced-motion setting.
 
 ## Run locally
 

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -305,9 +305,12 @@ class _PipStage extends StatelessWidget {
     final big = scene == PipScene.bigPayment;
     final pet = scene == PipScene.pet;
     final lively = pet || scene == PipScene.play || income;
-    final bounce = lively ? math.sin(phase * math.pi * 4).abs() * -9 : 0.0;
+    final bounce = lively ? math.sin(phase * math.pi * 4).abs() * -10 : 0.0;
+    final incomeJump = income ? -36 * _motionBump(phase, .17, .32, .52) : 0.0;
+    final petSquish = _motionBump(phase, .10, .22, .32);
+    final petStretch = _motionBump(phase, .28, .37, .51);
     final tumble = big && phase > .18 && phase < .46
-        ? math.sin((phase - .18) / .28 * math.pi) * .55
+        ? math.sin((phase - .18) / .28 * math.pi) * 1.05
         : 0.0;
     final bubble = study ? phase > .55 && phase < .88 : true;
     final speech = switch (scene) {
@@ -381,14 +384,60 @@ class _PipStage extends StatelessWidget {
                 ),
               ),
             ),
+          if (scene == PipScene.play)
+            Positioned(
+              left: 252 - 95 * phase,
+              top: 250 - 72 * math.sin(phase * math.pi * 3).abs(),
+              child: Transform.rotate(
+                angle: phase * math.pi * 5,
+                child: Container(
+                  width: 35,
+                  height: 35,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF77C4B1),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFF5F477D),
+                      width: 2,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.star_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          if (big && phase > .12 && phase < .65)
+            Positioned(
+              left: 87,
+              top: 65,
+              child: Transform.rotate(
+                angle: -.2,
+                child: const Text(
+                  '!!',
+                  style: TextStyle(
+                    color: Color(0xFFB65488),
+                    fontSize: 37,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             left: 57,
-            top: 80 + rhythm * (rest ? 1.5 : 3) + bounce,
+            top: 80 + rhythm * (rest ? 1.5 : 3) + bounce + incomeJump,
             child: GestureDetector(
               onTap: onPet,
               child: Transform.rotate(
                 angle: tumble,
-                child: _PipRig(phase: phase, scene: scene),
+                child: Transform.scale(
+                  scaleX: 1 + .13 * petSquish - .07 * petStretch,
+                  scaleY: 1 - .23 * petSquish + .14 * petStretch,
+                  alignment: Alignment.bottomCenter,
+                  child: _PipRig(phase: phase, scene: scene),
+                ),
               ),
             ),
           ),
@@ -461,6 +510,12 @@ class _PipStage extends StatelessWidget {
   }
 }
 
+double _motionBump(double t, double start, double peak, double end) {
+  if (t <= start || t >= end) return 0;
+  if (t < peak) return (t - start) / (peak - start);
+  return (end - t) / (end - peak);
+}
+
 class _PipRig extends StatelessWidget {
   const _PipRig({required this.phase, required this.scene});
   final double phase;
@@ -471,7 +526,13 @@ class _PipRig extends StatelessWidget {
     final study = scene == PipScene.study;
     final rest = scene == PipScene.rest;
     final glance = study ? math.sin(phase * math.pi * 2) * 3 : 0.0;
-    final paws = study ? math.sin(phase * math.pi * 28) * 5 : 0.0;
+    final paws = study && phase > .22 && phase < .58
+        ? math.sin(phase * math.pi * 28) * 5
+        : 0.0;
+    final shh = study && phase > .61 && phase < .79;
+    final happyEyes = scene == PipScene.pet && phase > .16 && phase < .72;
+    final blink = study && phase > .51 && phase < .54;
+    final shocked = scene == PipScene.bigPayment && phase > .15 && phase < .65;
     return SizedBox(
       width: 180,
       height: 180,
@@ -485,14 +546,26 @@ class _PipRig extends StatelessWidget {
             45,
             72.2,
             20,
-            rotation: math.sin(phase * math.pi * 4) * .025,
+            rotation:
+                math.sin(phase * math.pi * 4) * .025 +
+                (scene == PipScene.pet
+                    ? .12 * _motionBump(phase, .12, .27, .51)
+                    : 0),
           ),
           _part('paw_left', 44, 99, 17.7, 21.8, dy: paws),
-          _part('paw_right', 118.3, 99, 17.7, 21.8, dy: -paws),
+          _part(
+            'paw_right',
+            118.3,
+            99,
+            17.7,
+            21.8,
+            dy: shh ? -27 : -paws,
+            rotation: shh ? -.8 : 0,
+          ),
           _part('paw_line', 65.7, 107, 66, 12),
           _part('cheek', 54, 91, 16, 10),
           _part('cheek', 110, 91, 16, 10),
-          if (rest) ...[
+          if (rest || happyEyes || blink) ...[
             const Positioned(
               left: 69,
               top: 82,
@@ -518,12 +591,26 @@ class _PipRig extends StatelessWidget {
               ),
             ),
           ] else ...[
-            _part('eye_left', 68.7, 79.5, 8.6, 11, dx: glance),
-            _part('eye_right', 102.7, 79.5, 8.6, 11, dx: glance),
+            _part('eye_left', 68.7, 79.5, 8.6, shocked ? 15 : 11, dx: glance),
+            _part('eye_right', 102.7, 79.5, 8.6, shocked ? 15 : 11, dx: glance),
             _part('highlight_left', 70.3, 81.8, 2.8, 2.8, dx: glance),
             _part('highlight_right', 104.3, 81.8, 2.8, 2.8, dx: glance),
           ],
-          _part('mouth', 83.9, 97, 13, 4),
+          if (shh || shocked)
+            const Positioned(
+              left: 85,
+              top: 92,
+              child: Text(
+                'o',
+                style: TextStyle(
+                  color: Color(0xFF5F477D),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            )
+          else
+            _part('mouth', 83.9, 97, 13, 4),
         ],
       ),
     );
