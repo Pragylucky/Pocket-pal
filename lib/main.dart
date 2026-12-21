@@ -8,6 +8,7 @@ import 'design/theme_spec.dart';
 import 'features/insights/insights_screen.dart';
 import 'features/backup/backup_screen.dart';
 import 'features/pip/pip_screen.dart';
+import 'features/perks/perks_screen.dart';
 import 'features/splits/splits_screen.dart';
 import 'features/themes/theme_studio_screen.dart';
 
@@ -175,6 +176,13 @@ class _TodayScreenState extends State<TodayScreen> {
       MaterialPageRoute(builder: (_) => const BackupScreen()),
     );
     if (restored == true) await _refresh();
+  }
+
+  Future<void> _openPerks() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const PerksScreen()),
+    );
   }
 
   Future<void> _addIncome() async {
@@ -489,6 +497,12 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             ),
             const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _openPerks,
+              icon: const Icon(Icons.local_offer_outlined, size: 18),
+              label: const Text('Student perks'),
+            ),
+            const SizedBox(height: 5),
             OutlinedButton.icon(
               onPressed: _openBackup,
               icon: const Icon(Icons.backup_outlined, size: 18),

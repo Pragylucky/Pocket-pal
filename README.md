@@ -4,7 +4,7 @@ A free, open-source, offline-first spending companion for Android and iOS. Built
 
 ## Current status
 
-This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, local friend splits with equal/custom shares and settlements, monthly insights, an interactive Pip studio, a first theme studio, and manual ledger backup/restore. The full Pip personality system, a large sourced fact library, and curated offers are still in development. Make a backup before testing with important financial records; backup/restore has not yet been exercised on physical Android and iOS devices.
+This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, local friend splits with equal/custom shares and settlements, monthly insights, an interactive Pip studio, a first theme studio, manual ledger backup/restore, and an initial sourced Student Perks catalog. The full Pip personality system and a large sourced fact library are still in development. Make a backup before testing with important financial records; backup/restore has not yet been exercised on physical Android and iOS devices.
 
 The approved visual and motion prototypes are being translated into native app components. Pip now uses bundled vector layers from the approved Figma design, with study, pet, play, rest, income, and big-payment reactions. Cozy, Cheeky, and Focused personalities change Pip's dialogue and are stored locally. The animation is a work in progress and can be disabled by the operating system's reduced-motion setting.
 
@@ -27,6 +27,10 @@ The initial project was generated with Flutter 3.50.3. Android and iOS folders a
 ## Backups
 
 Tap **Back up your data** on Today to save or restore a JSON file. The file includes transactions, reflections, split balances, budgets, friends, and settings. Restore shows a count preview and replaces the current local data only after confirmation. Import runs inside a SQLite transaction, so a failed validation or constraint check keeps the existing database. Backups are plain JSON and **not encrypted**; store them privately. The 20 MB limit and current format version are development constraints that may change before public release.
+
+## Student Perks
+
+The first catalog has seven links across food, travel, fashion, tech, and subscriptions. It is bundled offline, stores source and checked dates in SQLite, and marks entries older than 90 days for review. Opening a source page is optional and requires internet. See [the source register](docs/DEAL_SOURCES.md). There are no affiliate links or precise savings claims in the app.
 
 ## Themes
 
@@ -64,7 +68,7 @@ GitHub Actions compiles a **debug APK artifact** for development testing. A sign
 
 ## Contributing
 
-Issues and pull requests are welcome. Please describe user-visible behaviour, test data changes, and avoid adding trackers, ads, loan offers, or mandatory online services. A contribution guide and issue templates will follow before public launch.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy, design, and content rules.
 
 ## License
 

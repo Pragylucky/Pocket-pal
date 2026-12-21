@@ -164,4 +164,17 @@ void main() {
       await ledger.deleteExpense(id);
     }
   });
+
+  test('student perk catalog has sourced links across categories', () async {
+    final deals = await LedgerDatabase.instance.studentDeals();
+    expect(deals.length, 7);
+    expect(
+      deals.map((deal) => deal.vertical).toSet(),
+      containsAll(['Food', 'Travel', 'Fashion', 'Tech', 'Subscriptions']),
+    );
+    expect(
+      deals.every((deal) => Uri.parse(deal.sourceUrl).scheme == 'https'),
+      isTrue,
+    );
+  });
 }

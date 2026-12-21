@@ -16,6 +16,97 @@ const categories = <String, String>{
   'other': 'Other',
 };
 
+const _dealsTableSql = '''
+  CREATE TABLE student_deals (
+    id TEXT PRIMARY KEY,
+    category_id TEXT NOT NULL,
+    vertical TEXT NOT NULL,
+    title TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    source_url TEXT NOT NULL,
+    checked_at TEXT NOT NULL,
+    verification TEXT NOT NULL
+  )
+''';
+
+Future<void> _seedStudentDeals(Database db) async {
+  const checked = '2026-12-22T00:00:00+05:30';
+  const deals = <Map<String, String>>[
+    {
+      'id': 'unidays-food',
+      'category_id': 'food',
+      'vertical': 'Food',
+      'title': 'Food offers on UNiDAYS India',
+      'summary': 'Browse currently listed food offers. Check each brand’s terms before ordering.',
+      'source_url': 'https://www.myunidays.com/IN/en-IN/categories/food-drink',
+      'verification': 'UNiDAYS student verification',
+    },
+    {
+      'id': 'unidays-travel',
+      'category_id': 'travel',
+      'vertical': 'Travel',
+      'title': 'Travel offers on UNiDAYS India',
+      'summary': 'Compare current bus, hotel, and travel offers with the normal price.',
+      'source_url': 'https://www.myunidays.com/IN/en-IN/categories/travel',
+      'verification': 'UNiDAYS student verification',
+    },
+    {
+      'id': 'unidays-fashion',
+      'category_id': 'shopping',
+      'vertical': 'Fashion',
+      'title': 'Fashion offers on UNiDAYS India',
+      'summary': 'Browse the current student catalog; exclusions and end dates vary by brand.',
+      'source_url': 'https://www.myunidays.com/IN/en-IN/categories/fashion',
+      'verification': 'UNiDAYS student verification',
+    },
+    {
+      'id': 'apple-education',
+      'category_id': 'study',
+      'vertical': 'Tech',
+      'title': 'Apple Education Store India',
+      'summary':
+          'Check education pricing for eligible products before you buy.',
+      'source_url': 'https://www.apple.com/in-edu/store',
+      'verification': 'UNiDAYS verification at checkout',
+    },
+    {
+      'id': 'github-student-pack',
+      'category_id': 'study',
+      'vertical': 'Tech',
+      'title': 'GitHub Student Developer Pack',
+      'summary':
+          'A collection of developer tools for eligible verified students.',
+      'source_url': 'https://education.github.com/pack',
+      'verification': 'GitHub Education student verification',
+    },
+    {
+      'id': 'microsoft-education',
+      'category_id': 'study',
+      'vertical': 'Tech',
+      'title': 'Microsoft 365 Education',
+      'summary':
+          'Check whether your institution provides eligible education access.',
+      'source_url': 'https://www.microsoft.com/en-in/education/products/office',
+      'verification': 'Institution eligibility',
+    },
+    {
+      'id': 'spotify-student',
+      'category_id': 'other',
+      'vertical': 'Subscriptions',
+      'title': 'Spotify Premium Student India',
+      'summary': 'Check the current student plan, renewal terms, and eligibility on Spotify.',
+      'source_url': 'https://www.spotify.com/in-en/student/',
+      'verification': 'SheerID student verification',
+    },
+  ];
+  for (final deal in deals) {
+    await db.insert('student_deals', {
+      ...deal,
+      'checked_at': checked,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+}
+
 class ExpenseRecord {
   const ExpenseRecord({
     required this.id,
@@ -98,6 +189,39 @@ class InsightsSnapshot {
   final Map<String, int> regretReasons;
 }
 
+class StudentDealRecord {
+  const StudentDealRecord({
+    required this.id,
+    required this.categoryId,
+    required this.vertical,
+    required this.title,
+    required this.summary,
+    required this.sourceUrl,
+    required this.checkedAt,
+    required this.verification,
+  });
+  final String id;
+  final String categoryId;
+  final String vertical;
+  final String title;
+  final String summary;
+  final String sourceUrl;
+  final DateTime checkedAt;
+  final String verification;
+
+  factory StudentDealRecord.fromRow(Map<String, Object?> row) =>
+      StudentDealRecord(
+        id: row['id'] as String,
+        categoryId: row['category_id'] as String,
+        vertical: row['vertical'] as String,
+        title: row['title'] as String,
+        summary: row['summary'] as String,
+        sourceUrl: row['source_url'] as String,
+        checkedAt: DateTime.parse(row['checked_at'] as String),
+        verification: row['verification'] as String,
+      );
+}
+
 class LedgerDatabase {
   LedgerDatabase._();
   static final LedgerDatabase instance = LedgerDatabase._();
@@ -109,7 +233,7 @@ class LedgerDatabase {
     final location = path.join(await getDatabasesPath(), 'pocket_pal.db');
     _database = await openDatabase(
       location,
-      version: 5,
+      version: 6,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onUpgrade: (db, oldVersion, _) async {
         if (oldVersion < 2) {
@@ -153,6 +277,13 @@ class LedgerDatabase {
               'sort_order': order++,
             }, conflictAlgorithm: ConflictAlgorithm.ignore);
           }
+        }
+        if (oldVersion < 6) {
+          await db.execute(_dealsTableSql);
+          await db.execute(
+            'CREATE INDEX deals_category_idx ON student_deals(category_id)',
+          );
+          await _seedStudentDeals(db);
         }
       },
       onCreate: (db, _) async {
@@ -240,6 +371,10 @@ class LedgerDatabase {
             updated_at TEXT NOT NULL
           )
         ''');
+        batch.execute(_dealsTableSql);
+        batch.execute(
+          'CREATE INDEX deals_category_idx ON student_deals(category_id)',
+        );
         batch.execute('CREATE INDEX tx_date_idx ON transactions(occurred_at)');
         batch.execute(
           'CREATE INDEX tx_category_idx ON transactions(category_id)',
@@ -270,9 +405,20 @@ class LedgerDatabase {
             'sort_order': order++,
           });
         }
+        await _seedStudentDeals(db);
       },
     );
     return _database!;
+  }
+
+  Future<List<StudentDealRecord>> studentDeals({String? categoryId}) async {
+    final rows = await (await database).query(
+      'student_deals',
+      where: categoryId == null ? null : 'category_id = ?',
+      whereArgs: categoryId == null ? null : [categoryId],
+      orderBy: 'vertical, title',
+    );
+    return rows.map(StudentDealRecord.fromRow).toList();
   }
 
   Future<String?> setting(String key) async {

@@ -42,6 +42,7 @@ void main() {
     );
     await ledger.setSetting('pip.personality.v1', 'focused');
     await LedgerBackup.restoreJson(source);
+    expect((await ledger.studentDeals()).length, 7);
     expect(
       (await ledger.expenses()).map((expense) => expense.id),
       contains(original),

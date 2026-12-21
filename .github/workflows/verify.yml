@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: pocket-pal-verify-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -32,7 +36,14 @@ jobs:
       - name: Run tests
         run: flutter test
       - name: Compile Android debug APK
-        run: flutter build apk --debug
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --debug; then
+              exit 0
+            fi
+            sleep $((attempt * 25))
+          done
+          exit 1
       - name: Keep debug build for testers
         uses: actions/upload-artifact@v4
         with:
