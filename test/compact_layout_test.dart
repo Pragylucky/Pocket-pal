@@ -37,7 +37,7 @@ void main() {
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context).copyWith(
                 disableAnimations: true,
-                textScaler: const TextScaler.linear(1.3),
+                textScaler: const TextScaler.linear(1.7),
               ),
               child: child!,
             ),

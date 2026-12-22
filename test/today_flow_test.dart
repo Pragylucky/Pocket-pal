@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pal/data/ledger_database.dart';
+import 'package:pocket_pal/features/insights/insights_screen.dart';
 import 'package:pocket_pal/features/pip/pip_screen.dart';
 import 'package:pocket_pal/main.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -39,6 +40,7 @@ void main() {
         await t.pump(const Duration(milliseconds: 80));
       }
     }
+
     Future<void> waitFor(Finder finder) async {
       for (var i = 0; i < 250 && finder.evaluate().isEmpty; i++) {
         await t.runAsync(
@@ -104,5 +106,55 @@ void main() {
     }
     expect(find.text('Pip is studying'), findsNothing);
     expect(find.byTooltip('Visit Pip'), findsOneWidget);
+  });
+
+  testWidgets('populated Insights fits a narrow phone with large text', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(320, 690);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.runAsync(() async {
+      final id = await db.addExpense(
+        amountPaise: 99999999999,
+        categoryId: 'fees',
+        method: 'UPI',
+      );
+      await db.rateExpense(id, 'regret', reasonTag: 'stress');
+      await db.setMonthlyBudget(DateTime.now(), 100000000000);
+    });
+    await t.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.7),
+            disableAnimations: true,
+          ),
+          child: child!,
+        ),
+        home: const InsightsScreen(),
+      ),
+    );
+    final summary = find.text('Spent this month');
+    for (var i = 0; i < 50; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await t.pump(const Duration(milliseconds: 40));
+    }
+    await t.scrollUntilVisible(
+      summary,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(summary, findsOneWidget);
+    await t.scrollUntilVisible(
+      find.text('Repeat regret triggers'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
   });
 }

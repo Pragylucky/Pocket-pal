@@ -268,23 +268,19 @@ class _InsightsScreenState extends State<InsightsScreen> {
                                 padding: const EdgeInsets.only(bottom: 14),
                                 child: Column(
                                   children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            categories[entry.key] ?? entry.key,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
+                                    _detailRow(
+                                      Text(
+                                        categories[entry.key] ?? entry.key,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
                                         ),
-                                        Text(
-                                          formatPaise(entry.value),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w900,
-                                          ),
+                                      ),
+                                      Text(
+                                        formatPaise(entry.value),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w900,
                                         ),
-                                      ],
+                                      ),
                                     ),
                                     const SizedBox(height: 7),
                                     ClipRRect(
@@ -390,37 +386,32 @@ class _InsightsScreenState extends State<InsightsScreen> {
                             for (final entry in _repeatReasons)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 10),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        _reasonLabel(entry.reason),
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
+                                child: _detailRow(
+                                  Text(
+                                    _reasonLabel(entry.reason),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        formatPaise(entry.amountPaise),
+                                        style: TextStyle(
+                                          color: violet,
+                                          fontWeight: FontWeight.w900,
                                         ),
                                       ),
-                                    ),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          formatPaise(entry.amountPaise),
-                                          style: TextStyle(
-                                            color: violet,
-                                            fontWeight: FontWeight.w900,
-                                          ),
+                                      Text(
+                                        '${entry.count} rated regrets',
+                                        style: TextStyle(
+                                          color: ink,
+                                          fontSize: 12,
                                         ),
-                                        Text(
-                                          '${entry.count} rated regrets',
-                                          style: TextStyle(
-                                            color: ink,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                           ],
@@ -502,52 +493,69 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   Widget _summaryRow(String label, int amount) => Padding(
     padding: const EdgeInsets.only(bottom: 7),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(label, style: TextStyle(color: muted)),
-        ),
-        Text(
-          formatPaise(amount),
-          style: const TextStyle(fontWeight: FontWeight.w900),
-        ),
-      ],
+    child: _detailRow(
+      Text(label, style: TextStyle(color: muted)),
+      Text(
+        formatPaise(amount),
+        style: const TextStyle(fontWeight: FontWeight.w900),
+      ),
     ),
   );
 
   Widget _ratingRow(String label, int count, int amount, Color color) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
-          children: [
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(fontWeight: FontWeight.w800),
+        child: _detailRow(
+          Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formatPaise(amount),
-                  style: const TextStyle(fontWeight: FontWeight.w900),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
-                Text(
-                  '$count ${count == 1 ? 'purchase' : 'purchases'}',
-                  style: TextStyle(color: muted, fontSize: 12),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                formatPaise(amount),
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+              Text(
+                '$count ${count == 1 ? 'purchase' : 'purchases'}',
+                style: TextStyle(color: muted, fontSize: 12),
+              ),
+            ],
+          ),
         ),
       );
+
+  Widget _detailRow(Widget label, Widget detail) {
+    if (MediaQuery.sizeOf(context).width < 370 ||
+        MediaQuery.textScalerOf(context).scale(14) > 17) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [label, const SizedBox(height: 4), detail],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: label),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Align(alignment: Alignment.centerRight, child: detail),
+        ),
+      ],
+    );
+  }
 
   String _reasonLabel(String tag) =>
       const {
