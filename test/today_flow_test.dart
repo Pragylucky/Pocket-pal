@@ -1,0 +1,72 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pocket_pal/data/ledger_database.dart';
+import 'package:pocket_pal/main.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  late Directory dir;
+  final db = LedgerDatabase.instance;
+
+  setUpAll(() async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    dir = await Directory.systemTemp.createTemp('pocket_flow');
+    await databaseFactory.setDatabasesPath(dir.path);
+    await db.database;
+  });
+  tearDownAll(() async {
+    await (await db.database).close();
+    await dir.delete(recursive: true);
+  });
+
+  testWidgets('repeat creates a separate expense without copying the rating', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(360, 740);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    Future<void> settle() async {
+      // Give SQLite's worker isolate a turn between widget frames.
+      for (var i = 0; i < 14; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 8)),
+        );
+        await t.pump(const Duration(milliseconds: 80));
+      }
+    }
+
+    await t.pumpWidget(const MaterialApp(home: TodayScreen()));
+    await settle();
+    await t.tap(find.text('Add expense'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, '42.75');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await settle();
+    expect(find.text('How did that feel?'), findsOneWidget);
+    await t.tap(find.text('Stress'));
+    await t.pump();
+    final regret = find.textContaining('Regret / impulse');
+    await t.ensureVisible(regret);
+    await t.tap(regret);
+    await settle();
+    await t.tap(find.byTooltip('Repeat a purchase'));
+    await t.pumpAndSettle();
+    await t.tap(find.byType(ListTile).last);
+    await t.pumpAndSettle();
+    expect(find.text('42.75'), findsOneWidget);
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await settle();
+    await t.ensureVisible(find.text('Skip for now'));
+    await t.tap(find.text('Skip for now'));
+    await settle();
+    final entries = await t.runAsync(() => db.expenses());
+    expect(entries!.map((e) => e.amountPaise), [4275, 4275]);
+    expect(entries.first.rating, isNull);
+    expect(entries.last.rating, 'regret');
+    expect(entries.last.reasonTag, 'stress');
+  });
+}

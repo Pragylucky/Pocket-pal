@@ -10,6 +10,8 @@ This repository contains an **early development build**, not a public release. I
 
 The approved visual and motion prototypes are being translated into native app components. Pip now uses bundled vector layers from the approved Figma design, with study, pet, play, rest, income, and big-payment reactions. Cozy, Cheeky, and Focused personalities change Pip's dialogue and are stored locally. The animation is a work in progress and can be disabled by the operating system's reduced-motion setting.
 
+Follow the [phone test guide](docs/PHONE_TEST.md) for a sample ledger with expected balances.
+
 ## Run locally
 
 1. Install [Flutter stable](https://docs.flutter.dev/install) and the Android or iOS development tools for your platform.
@@ -20,6 +22,8 @@ The approved visual and motion prototypes are being translated into native app c
 The initial project was generated with Flutter 3.50.3. Android and iOS folders are committed, but neither signed release build has been produced yet.
 
 ## Data rules
+
+Read [Privacy and local data](PRIVACY.md) before using real records.
 
 - All records are local in SQLite. Amounts are integer paise, never floating point.
 - Expenses and reflections have separate linked rows. Splits reference their source transaction and use exact paise shares.

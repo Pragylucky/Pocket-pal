@@ -54,6 +54,19 @@ void main() {
     expect((await ledger.expenses()).single.rating, 'regret');
     expect(await ledger.setting('pip.personality.v1'), 'cheeky');
 
+    for (final change in <String, Object>{
+      'amount_paise': '123abc',
+      'occurred_at': '2025-02-30T00:00:00.000Z',
+      'category_id': 'unknown',
+      'note': ['not a string'],
+    }.entries) {
+      final malformed = jsonDecode(source) as Map<String, dynamic>;
+      malformed['tables']['transactions'][0][change.key] = change.value;
+      expect(
+        () => LedgerBackup.inspect(jsonEncode(malformed)),
+        throwsFormatException,
+      );
+    }
     final invalid = jsonDecode(source) as Map<String, dynamic>;
     final tables = invalid['tables'] as Map<String, dynamic>;
     final transactions = tables['transactions'] as List<dynamic>;
@@ -105,4 +118,33 @@ void main() {
     expect(await db.groups(), isEmpty);
     expect((await db.friendBalances())[b.id], 33);
   });
+
+  test(
+    'new exports omit removed bills, linked shares, notes and ratings',
+    () async {
+      final db = LedgerDatabase.instance;
+      final friend = await db.addPerson('Tara');
+      final bill = await db.addSplitBill(
+        totalPaise: 100,
+        categoryId: 'food',
+        method: 'Cash',
+        payerId: 'self',
+        shares: {'self': 50, friend.id: 50},
+        note: 'Removed private note',
+      );
+      final tx = (await db.splitBills())
+          .firstWhere((b) => b.id == bill)
+          .transactionId;
+      await db.rateExpense(tx, 'neutral');
+      await db.deleteExpense(tx);
+      final source = await LedgerBackup.exportJson();
+      expect(source, isNot(contains('Removed private note')));
+      expect(source, isNot(contains(bill)));
+      expect(source, isNot(contains(tx)));
+      await db.restoreExpense(tx);
+      expect((await db.splitShares(bill))[friend.id], 50);
+      await LedgerBackup.restoreJson(source);
+      expect(await db.splitShares(bill), isEmpty);
+    },
+  );
 }

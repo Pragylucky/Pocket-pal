@@ -217,6 +217,8 @@ class _TodayScreenState extends State<TodayScreen> {
     HapticFeedback.lightImpact();
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -327,6 +329,8 @@ class _TodayScreenState extends State<TodayScreen> {
   Future<void> _reflectOnExpense(ExpenseRecord expense) async {
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -1301,6 +1305,7 @@ class _ReflectionSheetState extends State<ReflectionSheet> {
   }
 
   Future<void> _rate(String rating) async {
+    if (_saving) return;
     setState(() => _saving = true);
     try {
       await LedgerDatabase.instance.rateExpense(
@@ -1322,7 +1327,7 @@ class _ReflectionSheetState extends State<ReflectionSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.fromLTRB(22, 24, 22, 29),
     child: Column(
       mainAxisSize: MainAxisSize.min,

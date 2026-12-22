@@ -9,10 +9,12 @@ class BackupSummary {
     required this.expenses,
     required this.income,
     required this.splits,
+    required this.groups,
   });
   final int expenses;
   final int income;
   final int splits;
+  final int groups;
 }
 
 /// A portable snapshot of the complete local ledger. It is not encrypted.
@@ -74,7 +76,14 @@ class LedgerBackup {
     final rows = await database.transaction((transaction) async {
       final result = <String, List<Map<String, Object?>>>{};
       for (final table in _tables) {
-        result[table] = await transaction.query(table);
+        // Undo tombstones and their dependent rows stay on this device.
+        final where = switch (table) {
+          'transactions' => 'deleted_at IS NULL',
+          'reflections' || 'split_bills' => 'transaction_id IN (SELECT id FROM transactions WHERE deleted_at IS NULL)',
+          'split_shares' => 'bill_id IN (SELECT b.id FROM split_bills b JOIN transactions t ON t.id=b.transaction_id WHERE t.deleted_at IS NULL)',
+          _ => null,
+        };
+        result[table] = await transaction.query(table, where: where);
       }
       return result;
     });
@@ -93,6 +102,10 @@ class LedgerBackup {
   static BackupSummary inspect(String source) {
     final tables = _parse(source);
     final transactions = tables['transactions']!;
+    final active = transactions
+        .where((row) => row['deleted_at'] == null)
+        .map((row) => row['id'])
+        .toSet();
     return BackupSummary(
       expenses: transactions
           .where((row) => row['kind'] == 'expense' && row['deleted_at'] == null)
@@ -100,7 +113,10 @@ class LedgerBackup {
       income: transactions
           .where((row) => row['kind'] == 'income' && row['deleted_at'] == null)
           .length,
-      splits: tables['split_bills']!.length,
+      splits: tables['split_bills']!
+          .where((row) => active.contains(row['transaction_id']))
+          .length,
+      groups: tables['friend_groups']!.length,
     );
   }
 
@@ -133,6 +149,66 @@ class LedgerBackup {
         throw const FormatException('Backup contains broken relationships.');
       }
     });
+  }
+
+  // SQLite type affinity alone accepts text in some integer columns. Validate
+  // before showing the confirmation so a malformed file cannot break reads.
+  static Map<String, Object?> _validateRow(
+    String table,
+    Map<String, dynamic> row,
+  ) {
+    const nullable = {
+      'transactions.category_id',
+      'transactions.note',
+      'transactions.deleted_at',
+      'reflections.reason_tag',
+      'split_bills.paid_by_person_id',
+    };
+    for (final field in row.entries) {
+      final key = field.key;
+      final value = field.value;
+      if (value == null && nullable.contains('$table.$key')) continue;
+      if (key == 'amount_paise' || key == 'sort_order') {
+        if (value is! int ||
+            value < 0 ||
+            (key == 'amount_paise' &&
+                (value > 99999999999 ||
+                    (value == 0 && table != 'split_shares')))) {
+          throw FormatException('Invalid number in $table.');
+        }
+        continue;
+      }
+      if (value is! String ||
+          (value.trim().isEmpty &&
+              key != 'note' &&
+              key != 'value' &&
+              key != 'reason_tag')) {
+        throw FormatException('Invalid text in $table.');
+      }
+      if (key.endsWith('_at')) {
+        final stamp = DateTime.tryParse(value);
+        if (stamp == null || !stamp.isUtc || stamp.toIso8601String() != value) {
+          throw FormatException('Invalid timestamp in $table.');
+        }
+      }
+    }
+    if (table == 'transactions' &&
+        (!{'UPI', 'Card', 'Cash', 'Other'}.contains(row['payment_method']) ||
+            (row['kind'] == 'expense' &&
+                !categories.containsKey(row['category_id'])))) {
+      throw const FormatException(
+        'Unknown payment method or expense category.',
+      );
+    }
+    if (table == 'settlements' && row['person_id'] == 'self') {
+      throw const FormatException('A settlement needs a friend.');
+    }
+    if (table == 'monthly_budgets' &&
+        !RegExp(r'^[0-9]{4}-(0[1-9]|1[0-2])$')
+            .hasMatch(row['month_key'] as String)) {
+      throw const FormatException('Invalid budget month.');
+    }
+    return row;
   }
 
   static Map<String, List<Map<String, Object?>>> _parse(String source) {
@@ -170,7 +246,7 @@ class LedgerBackup {
           if (row is Map<String, dynamic> &&
               row.keys.toSet().containsAll(_columns[table]!) &&
               _columns[table]!.containsAll(row.keys))
-            row.map((key, value) => MapEntry(key, value))
+            _validateRow(table, row)
           else
             throw const FormatException('Invalid backup row.'),
       ];

@@ -1,0 +1,35 @@
+# Pocket Pal phone test
+
+Use a fresh test profile and fictional data. Export anything important before changing builds. Debug builds from different runners can have different signing keys. If Android rejects an update, keep the installed app until you have saved a copy of its data.
+
+## Start offline
+
+1. Turn on airplane mode, launch Pocket Pal and set the monthly budget to ₹5,000.
+2. Record ₹6,000 of income. Today should show ₹0 spent and ₹5,000 left.
+3. Add ₹42.75 for food by UPI. Select Stress and then Regret / impulse.
+4. Tap the replay arrow, pick that purchase and save again. Skip the rating. Today should show ₹85.50 spent and ₹4,914.50 left. All activity should show one entry under Regret.
+5. Rate the second purchase with the same reason and rating. Insights should now show two Stress regrets. Change one to Neutral. The repeated trigger should disappear.
+
+## Share and settle
+
+1. Add Ana and Dev, save them as Room 203, then tap the group. Record ₹100.01 split equally with you paying. With You, Ana and Dev in that order, your shares are ₹33.34, ₹33.34 and ₹33.33.
+2. Today should show ₹118.84 spent and ₹4,881.16 left. Splits should show ₹66.67 owed to you.
+3. Record ₹10 received from Ana. Check ₹56.67 is now owed. Remove that settlement and tap Undo. The balance should return to ₹56.67.
+4. Remove Dev from the saved group. Dev should still owe ₹33.33 on the older bill. Reopen the bill and confirm all three original participants remain.
+
+## Check files and recovery
+
+1. Set Pip to Cheeky and apply Moonlit Academy. Export a JSON backup to a private local folder.
+2. Add ₹10 and switch themes. Preview the backup, cancel, and confirm your new entry stays.
+3. Restore the backup and reopen the app. Confirm ₹118.84 spent, ₹56.67 owed, the saved group, one regret, Cheeky and Moonlit Academy.
+4. Preview [the CSV sample](pocket-pal-example.csv). Cancel first. Then import once and preview again. Both rows should be skipped the second time. The sample uses January 2026 dates.
+5. Check All activity for those January purchases. A search for Chai should find the ₹45.50 expense.
+
+## Check motion and accessibility
+
+- Turn on the device’s reduced motion setting. Visit Pip, tap each action and check the poses remain readable without continuous motion. Try the same with theme motion at zero.
+- Return motion to normal. Test a large expense, then income. Pip should react once on Today and return to studying. The studio deliberately loops scenes.
+- Enlarge system text, open the keyboard, and check that Save, Skip and Undo remain reachable. Scroll to the last transaction and check its menu.
+- Time five ordinary purchases from tapping Add expense to seeing Saved. Record the median and any missed taps. The target is under five seconds. Use a release or profile build for final animation performance testing.
+
+When reporting a problem, include the phone model, OS, build commit, theme, steps and expected versus observed result. Use fictional data in screenshots.

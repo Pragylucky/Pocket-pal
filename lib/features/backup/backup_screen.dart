@@ -68,7 +68,7 @@ class _BackupScreenState extends State<BackupScreen> {
         builder: (context) => AlertDialog(
           title: const Text('Replace local data?'),
           content: Text(
-            'This backup has ${summary.expenses} expenses, ${summary.income} income entries, and ${summary.splits} split bills. Restoring it replaces everything currently on this device.',
+            'This backup has ${summary.expenses} expenses, ${summary.income} income entries, ${summary.splits} shared bills and ${summary.groups} groups. Restoring replaces the current Pocket Pal ledger and settings.',
           ),
           actions: [
             TextButton(
@@ -201,7 +201,7 @@ class _BackupScreenState extends State<BackupScreen> {
           const Icon(Icons.lock_outline_rounded, size: 48),
           const SizedBox(height: 18),
           const Text(
-            'Your money story stays yours.',
+            'Your local ledger',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w900,
@@ -210,7 +210,7 @@ class _BackupScreenState extends State<BackupScreen> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Pocket Pal stores entries on this device. Save a backup before changing phones or reinstalling the app.',
+            'Pocket Pal saves entries on this device. Export a backup before changing phones or reinstalling. Your device may have its own backup settings.',
           ),
           const SizedBox(height: 26),
           FilledButton.icon(
@@ -249,7 +249,7 @@ class _BackupScreenState extends State<BackupScreen> {
             ),
           const SizedBox(height: 26),
           const Text(
-            'A backup contains your spending, income, friends, groups, splits, ratings, budgets, and settings. It is a plain JSON file without encryption. Store it somewhere private; importing a backup replaces the data on this device.',
+            'A backup contains your spending, income, friends, groups, splits, ratings, budgets, and settings. It is a plain JSON file without encryption. Store it somewhere private. Restoring a backup replaces your local ledger.',
             style: TextStyle(fontSize: 13, height: 1.5),
           ),
         ],

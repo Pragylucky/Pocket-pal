@@ -11,6 +11,12 @@ import 'package:pocket_pal/features/splits/splits_screen.dart';
 void main() {
   for (final screen in <Widget>[
     const TodayScreen(),
+    const Scaffold(
+      body: SizedBox(
+        height: 320,
+        child: ReflectionSheet(transactionId: 'test'),
+      ),
+    ),
     const ThemeStudioScreen(),
     const PerksScreen(),
     const InsightsScreen(),
@@ -19,26 +25,27 @@ void main() {
     const SplitsScreen(),
     const Scaffold(body: AddExpenseSheet()),
   ]) {
-    testWidgets('${screen.runtimeType} fits a narrow phone with larger text', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(320, 690);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              disableAnimations: true,
-              textScaler: const TextScaler.linear(1.3),
+    testWidgets(
+      '${screen is Scaffold ? screen.body.runtimeType : screen.runtimeType} fits a narrow phone with larger text',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 690);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                disableAnimations: true,
+                textScaler: const TextScaler.linear(1.3),
+              ),
+              child: child!,
             ),
-            child: child!,
+            home: screen,
           ),
-          home: screen,
-        ),
-      );
-      await tester.pumpAndSettle();
-    });
+        );
+        await tester.pumpAndSettle();
+      },
+    );
   }
 }
