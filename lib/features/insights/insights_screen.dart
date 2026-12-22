@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/ledger_database.dart';
 import '../../data/money.dart';
 import '../../design/palette.dart';
+import '../perks/perks_screen.dart';
 
 class InsightsScreen extends StatefulWidget {
   const InsightsScreen({super.key});
@@ -16,6 +17,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
   int _income = 0;
   int? _budget;
   int _previousSpent = 0;
+  Set<String> _dealCategories = const {};
   int _request = 0;
   bool _loading = true;
   String? _error;
@@ -41,12 +43,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
       final previousSpent = await db.monthSpent(
         DateTime(month.year, month.month - 1),
       );
+      final deals = await db.studentDeals();
       if (mounted && request == _request) {
         setState(() {
           _snapshot = snapshot;
           _income = income;
           _budget = budget;
           _previousSpent = previousSpent;
+          _dealCategories = deals.map((deal) => deal.categoryId).toSet();
           _loading = false;
         });
       }
@@ -281,6 +285,27 @@ class _InsightsScreenState extends State<InsightsScreen> {
                                         backgroundColor: lavender,
                                       ),
                                     ),
+                                    if (_dealCategories.contains(entry.key))
+                                      Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: TextButton.icon(
+                                          onPressed: () => Navigator.push<void>(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => PerksScreen(
+                                                initialCategory: entry.key,
+                                              ),
+                                            ),
+                                          ),
+                                          icon: const Icon(
+                                            Icons.local_offer_outlined,
+                                            size: 16,
+                                          ),
+                                          label: const Text(
+                                            'Browse student offers',
+                                          ),
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),

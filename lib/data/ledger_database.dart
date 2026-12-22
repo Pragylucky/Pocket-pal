@@ -98,6 +98,52 @@ Future<void> _seedStudentDeals(Database db) async {
       'source_url': 'https://www.spotify.com/in-en/student/',
       'verification': 'SheerID student verification',
     },
+    {
+      'id': 'air-india-student',
+      'category_id': 'travel',
+      'vertical': 'Travel',
+      'title': 'Air India student fares',
+      'summary': 'Compare qualifying student fares and baggage terms for your route before booking.',
+      'source_url': 'https://www.airindia.com/in/en/book/exclusive-deals/student-flight-offer.html',
+      'verification': 'Student ID or acceptance documentation',
+    },
+    {
+      'id': 'indigo-student',
+      'category_id': 'travel',
+      'vertical': 'Travel',
+      'title': 'IndiGo student fares',
+      'summary': 'Check available student fare options, including booking-window and baggage conditions.',
+      'source_url':
+          'https://www.goindigo.in/add-on-services/student-discount.html',
+      'verification': 'Recognized institution and current student ID',
+    },
+    {
+      'id': 'figma-education',
+      'category_id': 'study',
+      'vertical': 'Tech',
+      'title': 'Figma Education',
+      'summary': 'Eligible students can apply for free education access to design and collaboration tools.',
+      'source_url': 'https://www.figma.com/education/',
+      'verification': 'Education status verification; age requirements apply',
+    },
+    {
+      'id': 'adobe-higher-education',
+      'category_id': 'study',
+      'vertical': 'Tech',
+      'title': 'Adobe India higher education access',
+      'summary': 'Ask your institution if it qualifies for the free Creative Cloud education offering before paying for software.',
+      'source_url': 'https://www.adobe.com/in/creativecloud/buy/education/india-higher-education-offer.html',
+      'verification': 'Provisioned by a qualifying institution',
+    },
+    {
+      'id': 'samsung-student',
+      'category_id': 'study',
+      'vertical': 'Tech',
+      'title': 'Samsung Student+ India',
+      'summary': 'Compare education pricing for eligible devices with the regular retail price.',
+      'source_url': 'https://www.samsung.com/in/offer/student-discount/',
+      'verification': 'Student or institution verification; purchaser aged 18+',
+    },
   ];
   for (final deal in deals) {
     await db.insert('student_deals', {
@@ -293,7 +339,7 @@ class LedgerDatabase {
     final location = path.join(await getDatabasesPath(), 'pocket_pal.db');
     _database = await openDatabase(
       location,
-      version: 7,
+      version: 8,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onUpgrade: (db, oldVersion, _) async {
         if (oldVersion < 2) {
@@ -346,6 +392,7 @@ class LedgerDatabase {
           await _seedStudentDeals(db);
         }
         if (oldVersion < 7) await _createGroups(db);
+        if (oldVersion >= 6 && oldVersion < 8) await _seedStudentDeals(db);
       },
       onCreate: (db, _) async {
         final batch = db.batch();

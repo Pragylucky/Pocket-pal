@@ -56,7 +56,7 @@ The spending report CSV includes personal expenses, income, split shares and ref
 
 ## Student Perks
 
-The first catalog has seven links across food, travel, fashion, tech, and subscriptions. It is bundled offline, stores source and checked dates in SQLite, and marks entries older than 90 days for review. Opening a source page is optional and requires internet. See [the source register](docs/DEAL_SOURCES.md). There are no affiliate links or precise savings claims in the app.
+The catalog has twelve links across food, travel, fashion, tech, and subscriptions. It is bundled offline, stores source and checked dates in SQLite, and marks entries older than 90 days for review. In Insights, browse available offers for a spending category. Opening a source page is optional and requires internet. See [the source register](docs/DEAL_SOURCES.md). There are no affiliate links or precise savings claims in the app.
 
 ## Themes
 

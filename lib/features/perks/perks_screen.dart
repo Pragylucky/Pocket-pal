@@ -6,7 +6,8 @@ import '../../data/ledger_database.dart';
 import '../../design/palette.dart';
 
 class PerksScreen extends StatefulWidget {
-  const PerksScreen({super.key});
+  const PerksScreen({this.initialCategory, super.key});
+  final String? initialCategory;
   @override
   State<PerksScreen> createState() => _PerksScreenState();
 }
@@ -14,12 +15,14 @@ class PerksScreen extends StatefulWidget {
 class _PerksScreenState extends State<PerksScreen> {
   List<StudentDealRecord> _deals = const [];
   String _vertical = 'All';
+  String? _category;
   bool _loading = true;
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    _category = widget.initialCategory;
     _load();
   }
 
@@ -59,9 +62,13 @@ class _PerksScreenState extends State<PerksScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final visible = _vertical == 'All'
-        ? _deals
-        : _deals.where((deal) => deal.vertical == _vertical).toList();
+    final visible = _deals
+        .where(
+          (deal) =>
+              (_vertical == 'All' || deal.vertical == _vertical) &&
+              (_category == null || deal.categoryId == _category),
+        )
+        .toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Student perks')),
       body: SafeArea(
@@ -94,6 +101,15 @@ class _PerksScreenState extends State<PerksScreen> {
                 style: TextStyle(color: muted, fontSize: 13),
               ),
               const SizedBox(height: 18),
+              if (_category != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: InputChip(
+                    label: Text(categories[_category] ?? _category!),
+                    onDeleted: () => setState(() => _category = null),
+                    deleteButtonTooltipMessage: 'Show all spending categories',
+                  ),
+                ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -111,7 +127,10 @@ class _PerksScreenState extends State<PerksScreen> {
                         selected: _vertical == vertical,
                         onSelected: (_) {
                           HapticFeedback.selectionClick();
-                          setState(() => _vertical = vertical);
+                          setState(() {
+                            _vertical = vertical;
+                            _category = null;
+                          });
                         },
                       ),
                       const SizedBox(width: 7),
@@ -125,6 +144,11 @@ class _PerksScreenState extends State<PerksScreen> {
               else if (_error != null)
                 Text(_error!, style: const TextStyle(color: Colors.red))
               else ...[
+                if (visible.isEmpty)
+                  Text(
+                    'No curated offers for this selection yet.',
+                    style: TextStyle(color: muted),
+                  ),
                 for (final deal in visible)
                   _DealCard(deal: deal, onTap: () => _open(deal)),
               ],

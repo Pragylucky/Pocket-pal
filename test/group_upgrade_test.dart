@@ -17,6 +17,9 @@ void main() {
         version: 6,
         onCreate: (db, _) async {
           await db.execute(
+            'CREATE TABLE student_deals (id TEXT PRIMARY KEY, category_id TEXT NOT NULL, vertical TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL, source_url TEXT NOT NULL, checked_at TEXT NOT NULL, verification TEXT NOT NULL)',
+          );
+          await db.execute(
             'CREATE TABLE people (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL)',
           );
           await db.insert('people', {
@@ -35,6 +38,7 @@ void main() {
       expect((await ledger.people()).single.name, 'Asha');
       await ledger.saveGroup('Class', ['a']);
       expect((await ledger.groups()).single.members, ['a']);
+      expect((await ledger.studentDeals()).length, 12);
     },
   );
 }

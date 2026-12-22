@@ -31,6 +31,9 @@ void main() {
     );
     await ledger.rateExpense(original, 'regret', reasonTag: 'impulse');
     await ledger.setSetting('pip.personality.v1', 'cheeky');
+    final catalogBefore = (await ledger.studentDeals())
+        .map((deal) => deal.id)
+        .toSet();
     final source = await LedgerBackup.exportJson();
     final summary = LedgerBackup.inspect(source);
     expect(summary.expenses, 1);
@@ -42,7 +45,10 @@ void main() {
     );
     await ledger.setSetting('pip.personality.v1', 'focused');
     await LedgerBackup.restoreJson(source);
-    expect((await ledger.studentDeals()).length, 7);
+    expect(
+      (await ledger.studentDeals()).map((deal) => deal.id).toSet(),
+      catalogBefore,
+    );
     expect(
       (await ledger.expenses()).map((expense) => expense.id),
       contains(original),
