@@ -15,6 +15,7 @@ class SplitsScreen extends StatefulWidget {
 class _SplitsScreenState extends State<SplitsScreen> {
   List<PersonRecord> _people = const [];
   List<SplitBillRecord> _bills = const [];
+  List<SettlementRecord> _settlements = const [];
   Map<String, int> _balances = const {};
   bool _loading = true;
   String? _error;
@@ -29,11 +30,13 @@ class _SplitsScreenState extends State<SplitsScreen> {
     try {
       final people = await LedgerDatabase.instance.people();
       final bills = await LedgerDatabase.instance.splitBills();
+      final settlements = await LedgerDatabase.instance.settlementHistory();
       final balances = await LedgerDatabase.instance.friendBalances();
       if (!mounted) return;
       setState(() {
         _people = people;
         _bills = bills;
+        _settlements = settlements;
         _balances = balances;
         _loading = false;
         _error = null;
@@ -141,6 +144,32 @@ class _SplitsScreenState extends State<SplitsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _removeSettlement(SettlementRecord settlement) async {
+    try {
+      await LedgerDatabase.instance.deleteSettlement(settlement.id);
+      await _refresh();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Settlement removed'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () async {
+              await LedgerDatabase.instance.restoreSettlement(settlement);
+              await _refresh();
+            },
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not remove this settlement.')),
+        );
+      }
+    }
   }
 
   @override
@@ -466,6 +495,39 @@ class _SplitsScreenState extends State<SplitsScreen> {
                     ),
                   ),
                 ),
+              if (_settlements.isNotEmpty) ...[
+                const SizedBox(height: 23),
+                const Text(
+                  'Settlements',
+                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 12),
+                ..._settlements.map((settlement) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Material(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(20),
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: lavender,
+                        child: const Icon(Icons.swap_horiz_rounded),
+                      ),
+                      title: Text(
+                        settlement.direction == 'received'
+                            ? '${personName(settlement.personId)} paid you'
+                            : 'You paid ${personName(settlement.personId)}',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Text(formatPaise(settlement.amountPaise)),
+                      trailing: IconButton(
+                        tooltip: 'Remove settlement',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => _removeSettlement(settlement),
+                      ),
+                    ),
+                  ),
+                )),
+              ],
             ],
           ),
         ),

@@ -104,6 +104,14 @@ void main() {
       direction: 'received',
     );
     expect((await ledger.friendBalances())[friend.id], 0);
+    final settlement = (await ledger.settlementHistory()).firstWhere(
+      (entry) => entry.personId == friend.id,
+    );
+    expect(settlement.amountPaise, 5000);
+    await ledger.deleteSettlement(settlement.id);
+    expect((await ledger.friendBalances())[friend.id], 5000);
+    await ledger.restoreSettlement(settlement);
+    expect((await ledger.friendBalances())[friend.id], 0);
 
     final friendPaidId = await ledger.addSplitBill(
       totalPaise: 9000,

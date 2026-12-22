@@ -153,6 +153,21 @@ class PersonRecord {
   final String name;
 }
 
+class SettlementRecord {
+  const SettlementRecord({
+    required this.id,
+    required this.personId,
+    required this.amountPaise,
+    required this.direction,
+    required this.occurredAt,
+  });
+  final String id;
+  final String personId;
+  final int amountPaise;
+  final String direction;
+  final DateTime occurredAt;
+}
+
 class SplitBillRecord {
   const SplitBillRecord({
     required this.id,
@@ -763,6 +778,44 @@ class LedgerDatabase {
       'amount_paise': amountPaise,
       'direction': direction,
       'occurred_at': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
+  Future<List<SettlementRecord>> settlementHistory() async {
+    final rows = await (await database).query(
+      'settlements',
+      orderBy: 'occurred_at DESC, rowid DESC',
+    );
+    return rows.map((row) => SettlementRecord(
+      id: row['id'] as String,
+      personId: row['person_id'] as String,
+      amountPaise: row['amount_paise'] as int,
+      direction: row['direction'] as String,
+      occurredAt: DateTime.parse(row['occurred_at'] as String).toLocal(),
+    )).toList();
+  }
+
+  Future<void> deleteSettlement(String id) async {
+    final deleted = await (await database).delete(
+      'settlements',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (deleted != 1) throw StateError('Settlement not found');
+  }
+
+  Future<void> restoreSettlement(SettlementRecord settlement) async {
+    if (settlement.personId == 'self' ||
+        settlement.amountPaise <= 0 ||
+        !{'received', 'paid'}.contains(settlement.direction)) {
+      throw ArgumentError('Invalid settlement');
+    }
+    await (await database).insert('settlements', {
+      'id': settlement.id,
+      'person_id': settlement.personId,
+      'amount_paise': settlement.amountPaise,
+      'direction': settlement.direction,
+      'occurred_at': settlement.occurredAt.toUtc().toIso8601String(),
     });
   }
 
