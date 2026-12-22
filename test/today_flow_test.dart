@@ -73,8 +73,11 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('42.75'), findsOneWidget);
     await t.testTextInput.receiveAction(TextInputAction.done);
-    await settle();
+    t.testTextInput.hide();
+    await waitFor(find.text('Skip for now'));
+    await t.pumpAndSettle();
     await t.ensureVisible(find.text('Skip for now'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Skip for now'));
     await settle();
     final entries = await t.runAsync(() => db.expenses());
