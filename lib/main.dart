@@ -921,6 +921,62 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
   bool _saving = false;
   String? _error;
 
+  Future<void> _pasteAmount() async {
+    try {
+      final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
+      if (!mounted) return;
+      final amounts = receiptAmounts(clipboard?.text ?? '');
+      if (amounts.isEmpty) {
+        setState(
+          () => _error = 'No rupee amount found. Copy text containing ₹, INR or Rs and try again.',
+        );
+        return;
+      }
+      final amount = await showDialog<int>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          scrollable: true,
+          title: const Text('Choose payment amount'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Check the amount against your receipt before saving.',
+              ),
+              for (final amount in amounts)
+                ListTile(
+                  title: Text(formatPaise(amount)),
+                  trailing: const Icon(Icons.arrow_forward_rounded),
+                  onTap: () => Navigator.pop(dialog, amount),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: const Text('Cancel'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || amount == null) return;
+      setState(() {
+        _amount.text = formatPaise(amount).replaceAll(RegExp(r'[₹,]'), '');
+        _amount.selection = TextSelection.collapsed(
+          offset: _amount.text.length,
+        );
+        _error = null;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () =>
+              _error = 'Could not read copied text. Enter the amount manually.',
+        );
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1064,6 +1120,11 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
             decoration: InputDecoration(
               prefixText: '₹ ',
               hintText: '0',
+              suffixIcon: IconButton(
+                tooltip: 'Paste payment amount from copied text',
+                onPressed: _saving ? null : _pasteAmount,
+                icon: const Icon(Icons.content_paste_rounded),
+              ),
               filled: true,
               fillColor: lavender,
               border: OutlineInputBorder(

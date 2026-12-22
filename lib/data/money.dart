@@ -35,3 +35,17 @@ String formatPaise(int paise) {
   return '${paise < 0 ? '-' : ''}₹$grouped'
       '${fraction == 0 ? '' : '.${fraction.toString().padLeft(2, '0')}'}';
 }
+
+/// Extracts labelled rupee amounts from explicitly pasted payment text.
+/// Multiple amounts require a user choice; no payment status is inferred.
+List<int> receiptAmounts(String text) {
+  if (text.length > 16000) return const [];
+  final pattern = RegExp(
+    r'(?:₹|\b(?:INR|Rs\.?))\s*([0-9]+(?:,[0-9]+)*(?:\.[0-9]+)?)(?![0-9.,]*[0-9])',
+    caseSensitive: false,
+  );
+  return {
+    for (final match in pattern.allMatches(text))
+      ?parsePaise(match.group(1)!),
+  }.toList();
+}
