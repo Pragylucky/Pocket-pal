@@ -287,6 +287,31 @@ void main() {
   });
 
   test(
+    'repeat regret triggers span three months and exclude unrelated ratings',
+    () async {
+      final ledger = LedgerDatabase.instance;
+      for (final (date, rating, amount) in [
+        (DateTime(2021, 1, 10), 'regret', 500),
+        (DateTime(2021, 2, 11), 'regret', 750),
+        (DateTime(2021, 3, 12), 'neutral', 1000),
+        (DateTime(2020, 12, 12), 'regret', 2000),
+      ]) {
+        final id = await ledger.addExpense(
+          amountPaise: amount,
+          categoryId: 'food',
+          method: 'Cash',
+          occurredAt: date,
+        );
+        await ledger.rateExpense(id, rating, reasonTag: 'stress');
+      }
+      final patterns = await ledger.regretPatterns(DateTime(2021, 3));
+      expect(patterns.single.reason, 'stress');
+      expect(patterns.single.count, 2);
+      expect(patterns.single.amountPaise, 1250);
+    },
+  );
+
+  test(
     'changing a split date changes monthly spending but not friend balances',
     () async {
       final ledger = LedgerDatabase.instance;

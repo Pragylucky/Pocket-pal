@@ -295,6 +295,13 @@ class InsightsSnapshot {
       spentByCategory.values.fold(0, (sum, value) => sum + value);
 }
 
+class RegretPattern {
+  const RegretPattern(this.reason, this.count, this.amountPaise);
+  final String reason;
+  final int count;
+  final int amountPaise;
+}
+
 class StudentDealRecord {
   const StudentDealRecord({
     required this.id,
@@ -1294,6 +1301,41 @@ class LedgerDatabase {
           row['reason_tag'] as String: row['entry_count'] as int,
       },
     );
+  }
+
+  /// Repeated explicit regret ratings in the selected month and preceding two.
+  Future<List<RegretPattern>> regretPatterns(DateTime month) async {
+    final start = DateTime(
+      month.year,
+      month.month - 2,
+    ).toUtc().toIso8601String();
+    final end = DateTime(month.year, month.month + 1).toUtc().toIso8601String();
+    final rows = await (await database).rawQuery(
+      '''
+      SELECT r.reason_tag AS reason, COUNT(*) AS count,
+        SUM(CASE WHEN b.id IS NULL THEN t.amount_paise
+                 ELSE COALESCE(s.amount_paise, 0) END) AS amount
+      FROM reflections r
+      JOIN transactions t ON t.id = r.transaction_id
+      LEFT JOIN split_bills b ON b.transaction_id = t.id
+      LEFT JOIN split_shares s ON s.bill_id = b.id AND s.person_id = 'self'
+      WHERE t.kind = 'expense' AND t.deleted_at IS NULL
+        AND r.rating = 'regret' AND r.reason_tag IS NOT NULL
+        AND t.occurred_at >= ? AND t.occurred_at < ?
+      GROUP BY r.reason_tag HAVING COUNT(*) >= 2
+      ORDER BY count DESC, amount DESC, reason
+    ''',
+      [start, end],
+    );
+    return rows
+        .map(
+          (r) => RegretPattern(
+            r['reason'] as String,
+            r['count'] as int,
+            r['amount'] as int,
+          ),
+        )
+        .toList();
   }
 
   String _monthKey(DateTime month) =>

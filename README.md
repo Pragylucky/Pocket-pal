@@ -41,6 +41,7 @@ Read [Privacy and local data](PRIVACY.md) before using real records.
 - Open **All activity** to search notes, categories, payment methods and reason tags. Filter by income, expenses, splits or regret. Use the entry menu to correct income or rate a purchase.
 - Filter activity by month. Insights show each month's spending, income, budget progress, a comparison with the previous month and spending totals by reflection rating.
 - In Insights, set, edit or remove the budget for the displayed month independently of other months.
+- Repeat regret triggers combine the selected month with its preceding two months and show the actual personal spending for reasons tagged on at least two regretted purchases.
 - Under **Splits**, add friends, create a group and tap it to start a shared bill. Groups are reusable lists. Editing or removing one keeps existing bills and per-friend balances intact.
 - Shared bills can be logged and corrected for earlier dates. Updating a bill date changes the month used in spending totals and preserves its outstanding shares.
 - View or copy a bill's original per-person breakdown from its menu. Split and settlement history loads in batches, with older entries available on demand.

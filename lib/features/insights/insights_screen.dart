@@ -19,6 +19,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
   int? _budget;
   int _previousSpent = 0;
   Set<String> _dealCategories = const {};
+  List<RegretPattern> _repeatReasons = const [];
   int _request = 0;
   bool _loading = true;
   String? _error;
@@ -45,6 +46,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         DateTime(month.year, month.month - 1),
       );
       final deals = await db.studentDeals();
+      final repeatReasons = await db.regretPatterns(month);
       if (mounted && request == _request) {
         setState(() {
           _snapshot = snapshot;
@@ -52,6 +54,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           _budget = budget;
           _previousSpent = previousSpent;
           _dealCategories = deals.map((deal) => deal.categoryId).toSet();
+          _repeatReasons = repeatReasons;
           _loading = false;
         });
       }
@@ -112,9 +115,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final maxCategory = categoriesSorted.isEmpty
         ? 1
         : categoriesSorted.first.value.clamp(1, 1 << 60);
-    final repeatReasons =
-        snapshot?.regretReasons.entries.where((e) => e.value >= 2).toList() ??
-        [];
     final isCurrentMonth =
         _month.year == DateTime.now().year &&
         _month.month == DateTime.now().month;
@@ -370,7 +370,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'A trigger appears after at least two rated regrets share a reason.',
+                  'Patterns from this month and the previous two. At least two rated regrets must share a reason.',
                   style: TextStyle(color: muted, fontSize: 13),
                 ),
                 const SizedBox(height: 10),
@@ -380,32 +380,45 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     color: lavender,
                     borderRadius: BorderRadius.circular(themedRadius(24)),
                   ),
-                  child: repeatReasons.isEmpty
+                  child: _repeatReasons.isEmpty
                       ? Text(
                           'No repeat trigger yet. One purchase is not a pattern.',
                           style: TextStyle(color: ink),
                         )
                       : Column(
                           children: [
-                            for (final entry in repeatReasons)
+                            for (final entry in _repeatReasons)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 10),
                                 child: Row(
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        _reasonLabel(entry.key),
+                                        _reasonLabel(entry.reason),
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
                                         ),
                                       ),
                                     ),
-                                    Text(
-                                      '${entry.value} regrets',
-                                      style: TextStyle(
-                                        color: violet,
-                                        fontWeight: FontWeight.w900,
-                                      ),
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          formatPaise(entry.amountPaise),
+                                          style: TextStyle(
+                                            color: violet,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${entry.count} rated regrets',
+                                          style: TextStyle(
+                                            color: ink,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
