@@ -10,6 +10,7 @@ class _ActivityScreenState extends State<_ActivityScreen> {
   final _entries = <ActivityEntry>[];
   String _filter = 'all';
   String _search = '';
+  DateTime? _month;
   int _request = 0;
   Timer? _timer;
   bool _more = false;
@@ -41,6 +42,7 @@ class _ActivityScreenState extends State<_ActivityScreen> {
       final rows = await LedgerDatabase.instance.activity(
         filter: _filter,
         search: _search,
+        month: _month,
         offset: _entries.length,
         limit: 51,
       );
@@ -58,6 +60,20 @@ class _ActivityScreenState extends State<_ActivityScreen> {
         });
       }
     }
+  }
+
+  Future<void> _pickMonth() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _month ?? now,
+      firstDate: DateTime(1900),
+      lastDate: now,
+      helpText: 'Choose any day in the month',
+    );
+    if (!mounted || picked == null) return;
+    _month = DateTime(picked.year, picked.month);
+    await _load();
   }
 
   Future<void> _change(ActivityEntry entry, String action) async {
@@ -152,6 +168,32 @@ class _ActivityScreenState extends State<_ActivityScreen> {
                   () => _load(),
                 );
               },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _pickMonth,
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  label: Text(
+                    _month == null
+                        ? 'All months'
+                        : MaterialLocalizations.of(context)
+                              .formatMonthYear(_month!),
+                  ),
+                ),
+                if (_month != null)
+                  IconButton(
+                    tooltip: 'Clear month filter',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () {
+                      _month = null;
+                      _load();
+                    },
+                  ),
+              ],
             ),
           ),
           SingleChildScrollView(

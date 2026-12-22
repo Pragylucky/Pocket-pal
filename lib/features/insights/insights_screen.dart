@@ -13,6 +13,10 @@ class InsightsScreen extends StatefulWidget {
 class _InsightsScreenState extends State<InsightsScreen> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   InsightsSnapshot? _snapshot;
+  int _income = 0;
+  int? _budget;
+  int _previousSpent = 0;
+  int _request = 0;
   bool _loading = true;
   String? _error;
 
@@ -23,20 +27,31 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   Future<void> _load() async {
+    final request = ++_request;
+    final month = _month;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final snapshot = await LedgerDatabase.instance.insightsForMonth(_month);
-      if (mounted) {
+      final db = LedgerDatabase.instance;
+      final snapshot = await db.insightsForMonth(month);
+      final income = await db.monthIncome(month);
+      final budget = await db.monthlyBudget(month);
+      final previousSpent = await db.monthSpent(
+        DateTime(month.year, month.month - 1),
+      );
+      if (mounted && request == _request) {
         setState(() {
           _snapshot = snapshot;
+          _income = income;
+          _budget = budget;
+          _previousSpent = previousSpent;
           _loading = false;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && request == _request) {
         setState(() {
           _error = 'Could not calculate local insights.';
           _loading = false;
@@ -48,7 +63,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
   void _changeMonth(int offset) {
     final next = DateTime(_month.year, _month.month + offset);
     final now = DateTime.now();
-    if (next.isAfter(DateTime(now.year, now.month))) return;
+    if (next.isBefore(DateTime(1900)) ||
+        next.isAfter(DateTime(now.year, now.month))) {
+      return;
+    }
     setState(() => _month = next);
     _load();
   }
@@ -137,7 +155,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
               Row(
                 children: [
                   IconButton(
-                    onPressed: () => _changeMonth(-1),
+                    onPressed: _month.isAfter(DateTime(1900))
+                        ? () => _changeMonth(-1)
+                        : null,
                     icon: const Icon(Icons.chevron_left_rounded),
                     tooltip: 'Previous month',
                   ),
@@ -164,6 +184,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
               else if (_loading)
                 const Center(child: CircularProgressIndicator())
               else if (snapshot != null) ...[
+                _monthlySummary(snapshot, isCurrentMonth),
+                const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(23),
                   decoration: BoxDecoration(
@@ -287,16 +309,19 @@ class _InsightsScreenState extends State<InsightsScreen> {
                             _ratingRow(
                               'Worth it',
                               snapshot.ratings['worth'] ?? 0,
+                              snapshot.spentByRating['worth'] ?? 0,
                               const Color(0xFF4C9D82),
                             ),
                             _ratingRow(
                               'Neutral',
                               snapshot.ratings['neutral'] ?? 0,
+                              snapshot.spentByRating['neutral'] ?? 0,
                               const Color(0xFF9B8BB3),
                             ),
                             _ratingRow(
                               'Regret / impulse',
                               snapshot.ratings['regret'] ?? 0,
+                              snapshot.spentByRating['regret'] ?? 0,
                               const Color(0xFFE39C84),
                             ),
                           ],
@@ -360,26 +385,111 @@ class _InsightsScreenState extends State<InsightsScreen> {
     );
   }
 
-  Widget _ratingRow(String label, int count, Color color) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
+  Widget _monthlySummary(InsightsSnapshot snapshot, bool isCurrentMonth) {
+    final spent = snapshot.totalSpent;
+    final budget = _budget;
+    final difference = spent - _previousSpent;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Spent this month',
+            style: TextStyle(color: muted, fontWeight: FontWeight.w800),
+          ),
+          Text(
+            formatPaise(spent),
+            style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 12),
+          _summaryRow('Money in', _income),
+          _summaryRow('Income minus spending', _income - spent),
+          if (budget != null) ...[
+            _summaryRow('Monthly budget', budget),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: LinearProgressIndicator(
+                value: (spent / budget).clamp(0.0, 1.0),
+                minHeight: 8,
+                color: violet,
+                backgroundColor: lavender,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${formatPaise((budget - spent).abs())} ${spent > budget ? 'over budget' : 'left in budget'}',
+              style: TextStyle(color: muted),
+            ),
+          ],
+          const SizedBox(height: 12),
+          if (isCurrentMonth)
+            _summaryRow('Last month (full month)', _previousSpent)
+          else
+            Text(
+              difference == 0
+                  ? 'Same spending as the previous month.'
+                  : '${formatPaise(difference.abs())} ${difference > 0 ? 'more' : 'less'} than the previous month.',
+              style: TextStyle(color: muted),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryRow(String label, int amount) => Padding(
+    padding: const EdgeInsets.only(bottom: 7),
     child: Row(
       children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 10),
         Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
+          child: Text(label, style: TextStyle(color: muted)),
         ),
-        Text('$count', style: const TextStyle(fontWeight: FontWeight.w900)),
+        Text(
+          formatPaise(amount),
+          style: const TextStyle(fontWeight: FontWeight.w900),
+        ),
       ],
     ),
   );
+
+  Widget _ratingRow(String label, int count, int amount, Color color) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  formatPaise(amount),
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
+                Text(
+                  '$count ${count == 1 ? 'purchase' : 'purchases'}',
+                  style: TextStyle(color: muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
 
   String _reasonLabel(String tag) =>
       const {

@@ -237,12 +237,16 @@ class InsightsSnapshot {
     required this.spentByCategory,
     required this.ratings,
     required this.regretReasons,
+    required this.spentByRating,
   });
   final int expenseEntries;
   final int ratedEntries;
   final Map<String, int> spentByCategory;
   final Map<String, int> ratings;
   final Map<String, int> regretReasons;
+  final Map<String, int> spentByRating;
+  int get totalSpent =>
+      spentByCategory.values.fold(0, (sum, value) => sum + value);
 }
 
 class StudentDealRecord {
@@ -1064,6 +1068,7 @@ class LedgerDatabase {
   Future<List<ActivityEntry>> activity({
     String search = '',
     String filter = 'all',
+    DateTime? month,
     int offset = 0,
     int limit = 50,
   }) async {
@@ -1081,9 +1086,25 @@ class LedgerDatabase {
         OR (? = 'regret' AND r.rating = 'regret'))
       AND instr(lower(coalesce(t.note,'') || ' ' || coalesce(c.name,'') || ' ' ||
         t.payment_method || ' ' || coalesce(r.reason_tag,'')),lower(?)) > 0
+      AND (? IS NULL OR (t.occurred_at >= ? AND t.occurred_at < ?))
       ORDER BY t.occurred_at DESC, t.id DESC LIMIT ? OFFSET ?
     ''',
-      [filter, filter, filter, filter, search.trim(), limit, offset],
+      [
+        filter,
+        filter,
+        filter,
+        filter,
+        search.trim(),
+        month?.toIso8601String(),
+        month == null
+            ? null
+            : DateTime(month.year, month.month).toUtc().toIso8601String(),
+        month == null
+            ? null
+            : DateTime(month.year, month.month + 1).toUtc().toIso8601String(),
+        limit,
+        offset,
+      ],
     );
     return rows.map(ActivityEntry.fromRow).toList();
   }
@@ -1165,9 +1186,13 @@ class LedgerDatabase {
     );
     final ratingRows = await db.rawQuery(
       '''
-      SELECT r.rating, COUNT(*) AS entry_count
+      SELECT r.rating, COUNT(*) AS entry_count,
+             SUM(CASE WHEN b.id IS NULL THEN t.amount_paise
+                      ELSE COALESCE(s.amount_paise, 0) END) AS spent_paise
       FROM reflections r
       JOIN transactions t ON t.id = r.transaction_id
+      LEFT JOIN split_bills b ON b.transaction_id = t.id
+      LEFT JOIN split_shares s ON s.bill_id = b.id AND s.person_id = 'self'
       WHERE t.kind = 'expense' AND t.deleted_at IS NULL
         AND t.occurred_at >= ? AND t.occurred_at < ?
       GROUP BY r.rating
@@ -1203,6 +1228,10 @@ class LedgerDatabase {
       ratings: {
         for (final row in ratingRows)
           row['rating'] as String: row['entry_count'] as int,
+      },
+      spentByRating: {
+        for (final row in ratingRows)
+          row['rating'] as String: row['spent_paise'] as int,
       },
       regretReasons: {
         for (final row in reasonRows)

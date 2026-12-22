@@ -38,6 +38,7 @@ Read [Privacy and local data](PRIVACY.md) before using real records.
 - The expense sheet defaults to today. Tap the date button to log an earlier purchase or correct an entry’s date.
 - Money in also defaults to today and can be logged or corrected for an earlier date.
 - Open **All activity** to search notes, categories, payment methods and reason tags. Filter by income, expenses, splits or regret. Use the entry menu to correct income or rate a purchase.
+- Filter activity by month. Insights show each month's spending, income, budget progress, a comparison with the previous month and spending totals by reflection rating.
 - Under **Splits**, add friends, create a group and tap it to start a shared bill. Groups are reusable lists. Editing or removing one keeps existing bills and per-friend balances intact.
 
 ## Backups

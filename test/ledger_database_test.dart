@@ -260,10 +260,37 @@ void main() {
     final rated = await ledger.insightsForMonth(month);
     expect(rated.ratedEntries, before.ratedEntries + 1);
     expect(
+      rated.spentByRating['regret'],
+      (before.spentByRating['regret'] ?? 0) + 2500,
+    );
+    expect(rated.totalSpent, before.totalSpent + 2500);
+    expect(
       rated.regretReasons['stress'],
       (before.regretReasons['stress'] ?? 0) + 1,
     );
   });
+
+  test(
+    'activity month filter includes only the selected local month',
+    () async {
+      final ledger = LedgerDatabase.instance;
+      final december = await ledger.addExpense(
+        amountPaise: 100,
+        categoryId: 'food',
+        method: 'Cash',
+        occurredAt: DateTime(2023, 12, 31, 23, 59),
+      );
+      final january = await ledger.addExpense(
+        amountPaise: 200,
+        categoryId: 'food',
+        method: 'Cash',
+        occurredAt: DateTime(2024, 1, 1),
+      );
+      final entries = await ledger.activity(month: DateTime(2023, 12));
+      expect(entries.map((e) => e.id), contains(december));
+      expect(entries.map((e) => e.id), isNot(contains(january)));
+    },
+  );
 
   test('student costs have dedicated categories', () async {
     final ledger = LedgerDatabase.instance;
