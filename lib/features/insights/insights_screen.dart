@@ -4,6 +4,7 @@ import '../../data/ledger_database.dart';
 import '../../data/money.dart';
 import '../../design/palette.dart';
 import '../perks/perks_screen.dart';
+import 'amount_sheet.dart';
 
 class InsightsScreen extends StatefulWidget {
   const InsightsScreen({super.key});
@@ -73,6 +74,16 @@ class _InsightsScreenState extends State<InsightsScreen> {
     }
     setState(() => _month = next);
     _load();
+  }
+
+  Future<void> _editBudget() async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: surface,
+      builder: (_) => BudgetSheet(month: _month, currentPaise: _budget),
+    );
+    if (mounted && saved == true) await _load();
   }
 
   String get _monthLabel {
@@ -452,6 +463,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
               style: TextStyle(color: muted),
             ),
           ],
+          TextButton.icon(
+            onPressed: _editBudget,
+            icon: const Icon(Icons.tune_rounded, size: 17),
+            label: Text(
+              budget == null
+                  ? 'Set budget for this month'
+                  : 'Edit this month’s budget',
+            ),
+          ),
           const SizedBox(height: 12),
           if (isCurrentMonth)
             _summaryRow('Last month (full month)', _previousSpent)

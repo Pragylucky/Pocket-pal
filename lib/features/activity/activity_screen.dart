@@ -129,11 +129,7 @@ class _ActivityScreenState extends State<_ActivityScreen> {
         isScrollControlled: true,
         backgroundColor: surface,
         builder: (_) => expense == null
-            ? _AmountSheet(
-                kind: _AmountKind.income,
-                currentPaise: entry.amount,
-                income: entry,
-              )
+            ? IncomeSheet(entry: entry)
             : AddExpenseSheet(existing: expense),
       );
     }

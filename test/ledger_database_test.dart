@@ -91,6 +91,20 @@ void main() {
     expect(await ledger.monthSpent(may), mayBefore + 8000);
   });
 
+  test(
+    'removing a historical monthly budget leaves other months intact',
+    () async {
+      final ledger = LedgerDatabase.instance;
+      final month = DateTime(2022, 1);
+      final next = DateTime(2022, 2);
+      await ledger.setMonthlyBudget(month, 70000);
+      await ledger.setMonthlyBudget(next, 90000);
+      await ledger.clearMonthlyBudget(month);
+      expect(await ledger.monthlyBudget(month), isNull);
+      expect(await ledger.monthlyBudget(next), 90000);
+    },
+  );
+
   test('backdated income moves between monthly totals when edited', () async {
     final ledger = LedgerDatabase.instance;
     final april = DateTime(2024, 4);

@@ -1315,4 +1315,12 @@ class LedgerDatabase {
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
+
+  Future<void> clearMonthlyBudget(DateTime month) async {
+    await (await database).delete(
+      'monthly_budgets',
+      where: 'month_key = ?',
+      whereArgs: [_monthKey(month)],
+    );
+  }
 }
