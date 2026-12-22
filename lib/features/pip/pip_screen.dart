@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../data/ledger_database.dart';
 import '../../design/theme_spec.dart';
 import '../../design/palette.dart';
+import 'facts.dart';
 
 enum PipScene { study, pet, play, rest, income, bigPayment }
 
@@ -29,6 +30,31 @@ class _PipScreenState extends State<PipScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _motion;
   late PipScene _scene;
+  final _deck = FactDeck();
+  String? _fact;
+  bool _drawing = false;
+
+  Future<void> _drawFact() async {
+    if (_drawing) return;
+    _drawing = true;
+    if (_fact == null) {
+      try {
+        _deck.restore(await LedgerDatabase.instance.setting(FactDeck.key));
+      } catch (_) {
+        // Trivia is still available when storage is unavailable.
+      }
+    }
+    if (!mounted) return;
+    setState(() => _fact = _deck.draw());
+    try {
+      await _deck.save();
+    } catch (_) {
+      // Keep the current visit's history in memory.
+    } finally {
+      _drawing = false;
+    }
+  }
+
   PipPersonality _personality = PipPersonality.cozy;
 
   @override
@@ -40,6 +66,7 @@ class _PipScreenState extends State<PipScreen>
       duration: const Duration(milliseconds: 5500),
     );
     _loadPersonality();
+    _drawFact();
   }
 
   Future<void> _loadPersonality() async {
@@ -299,9 +326,20 @@ class _PipScreenState extends State<PipScreen>
                     ),
                   ),
                   const SizedBox(height: 5),
-                  Text(
-                    'The ₹ symbol was adopted in 2010.',
-                    style: TextStyle(color: plum, fontSize: 12),
+                  AnimatedSwitcher(
+                    duration: _still(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    child: Text(
+                      _fact ?? '…',
+                      key: ValueKey(_fact),
+                      style: TextStyle(color: plum, fontSize: 15, height: 1.4),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _drawFact,
+                    icon: const Icon(Icons.shuffle_rounded),
+                    label: const Text('Another fact'),
                   ),
                 ],
               ),

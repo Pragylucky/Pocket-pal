@@ -87,6 +87,32 @@ class PocketThemeSpec {
       spacingDensity: 1.1,
       motionScale: .4,
     ),
+    const PocketThemeSpec(
+      name: 'Moonlit Academy',
+      background: Color(0xFF101E2B),
+      surface: Color(0xFF1D3141),
+      ink: Color(0xFFFFF3D9),
+      accent: Color(0xFFF6CE81),
+      soft: Color(0xFF30485B),
+      muted: Color(0xFFCBD7DD),
+      fontScale: 1.04,
+      cornerRadius: 14,
+      spacingDensity: 1.06,
+      motionScale: .85,
+    ),
+    const PocketThemeSpec(
+      name: 'Ink Pop',
+      background: Color(0xFFFFF2C8),
+      surface: Color(0xFFFFFDF6),
+      ink: Color(0xFF1C2043),
+      accent: Color(0xFFB51F46),
+      soft: Color(0xFFFFD668),
+      muted: Color(0xFF50475C),
+      fontScale: 1.04,
+      cornerRadius: 8,
+      spacingDensity: .92,
+      motionScale: 1,
+    ),
   ];
 
   bool get isDark => background.computeLuminance() < .25;

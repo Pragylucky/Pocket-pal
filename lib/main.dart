@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'data/ledger_database.dart';
 import 'data/money.dart';
 import 'design/palette.dart';
+import 'design/scene_art.dart';
 import 'design/theme_spec.dart';
 import 'features/insights/insights_screen.dart';
 import 'features/backup/backup_screen.dart';
@@ -156,7 +157,41 @@ class _TodayScreenState extends State<TodayScreen> {
     }
   }
 
-  Future<void> _add() async {
+  Future<void> _repeat() async {
+    final options = _expenses.where((e) => e.splitBillId == null).take(8);
+    final selected = await showModalBottomSheet<ExpenseRecord>(
+      context: context,
+      backgroundColor: surface,
+      builder: (dialog) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Text(
+                'Repeat a purchase',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+              ),
+            ),
+            for (final entry in options)
+              ListTile(
+                title: Text(
+                  entry.note ?? categories[entry.categoryId] ?? 'Expense',
+                ),
+                subtitle: Text(
+                  '${entry.method} · ${MaterialLocalizations.of(dialog).formatMediumDate(entry.occurredAt)}',
+                ),
+                trailing: Text(formatPaise(entry.amountPaise)),
+                onTap: () => Navigator.pop(dialog, entry),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && selected != null) await _add(selected);
+  }
+
+  Future<void> _add([ExpenseRecord? template]) async {
     final id = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -164,7 +199,7 @@ class _TodayScreenState extends State<TodayScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => const AddExpenseSheet(),
+      builder: (_) => AddExpenseSheet(template: template),
     );
     if (!mounted || id == null) {
       return;
@@ -331,11 +366,11 @@ class _TodayScreenState extends State<TodayScreen> {
       child: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 20, 22, 110),
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
           children: [
             Row(
               children: [
-                Text('✦', style: TextStyle(fontSize: 27, color: violet)),
+                Icon(Icons.auto_awesome_rounded, size: 24, color: violet),
                 const SizedBox(width: 7),
                 const Expanded(
                   child: FittedBox(
@@ -361,11 +396,19 @@ class _TodayScreenState extends State<TodayScreen> {
                   tooltip: 'Themes',
                   icon: const Icon(Icons.palette_outlined),
                 ),
-                TextButton.icon(
-                  onPressed: _openSplits,
-                  icon: const Icon(Icons.group_outlined, size: 19),
-                  label: const Text('Splits'),
-                ),
+                if (MediaQuery.sizeOf(context).width < 375 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 16)
+                  IconButton(
+                    onPressed: _openSplits,
+                    tooltip: 'Splits',
+                    icon: const Icon(Icons.group_outlined),
+                  )
+                else
+                  TextButton.icon(
+                    onPressed: _openSplits,
+                    icon: const Icon(Icons.group_outlined, size: 19),
+                    label: const Text('Splits'),
+                  ),
               ],
             ),
             SizedBox(height: 16 * spec.spacingDensity),
@@ -397,10 +440,10 @@ class _TodayScreenState extends State<TodayScreen> {
                         children: [
                           Text(
                             _pipScene == PipScene.income
-                                ? 'Pip is celebrating ✨'
+                                ? 'Pip is celebrating'
                                 : _pipScene == PipScene.bigPayment
-                                ? 'Pip saw that big bill 🧾'
-                                : 'Pip is studying 📚',
+                                ? 'Pip saw that big bill'
+                                : 'Pip is studying',
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w900,
@@ -419,127 +462,141 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             ),
             SizedBox(height: 14 * spec.spacingDensity),
-            Container(
-              padding: EdgeInsets.all(22 * spec.spacingDensity),
-              decoration: BoxDecoration(
-                color: heroCard,
-                borderRadius: BorderRadius.circular(spec.cornerRadius),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'SPENT THIS MONTH',
-                    style: TextStyle(
-                      color: Color(0xFFD6C6EC),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.7,
-                    ),
-                  ),
-                  const SizedBox(height: 13),
-                  AnimatedSwitcher(
-                    duration: _duration(260),
-                    child: Text(
-                      _loading ? '…' : formatPaise(_monthSpent),
-                      key: ValueKey(_monthSpent),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 42,
-                        letterSpacing: -2,
+            CustomPaint(
+              foregroundPainter:
+                  MediaQuery.sizeOf(context).width >= 370 &&
+                      MediaQuery.textScalerOf(context).scale(14) <= 16
+                  ? SceneArt(
+                      spec.name,
+                      spec.name == 'Ink Pop' ? spec.soft : spec.accent,
+                    )
+                  : null,
+              child: Container(
+                padding: EdgeInsets.all(22 * spec.spacingDensity),
+                decoration: BoxDecoration(
+                  color: heroCard,
+                  borderRadius: BorderRadius.circular(spec.cornerRadius),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'SPENT THIS MONTH',
+                      style: TextStyle(
+                        color: Color(0xFFD6C6EC),
+                        fontSize: 11,
                         fontWeight: FontWeight.w900,
+                        letterSpacing: 1.7,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  if (_monthlyBudget != null) ...[
-                    const SizedBox(height: 8),
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(
-                        end: (_monthSpent / _monthlyBudget!).clamp(0.0, 1.0),
-                      ),
-                      duration: _duration(420),
-                      curve: Curves.easeOutCubic,
-                      builder: (_, progress, _) => LinearProgressIndicator(
-                        value: progress,
-                        semanticsLabel: 'Monthly budget used',
-                        backgroundColor: Colors.white24,
-                        color: _monthSpent > _monthlyBudget!
-                            ? const Color(0xFFFFAB98)
-                            : const Color(0xFF99E5CE),
-                        minHeight: 7,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  Text(
-                    _budgetMessage(),
-                    style: const TextStyle(
-                      color: Color(0xFFE2D8EE),
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Divider(color: Color(0xFF635873)),
-                  const SizedBox(height: 9),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'MONEY IN',
-                              style: TextStyle(
-                                color: Color(0xFFD6C6EC),
-                                fontSize: 10,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.1,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              formatPaise(_monthIncome),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 19,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ],
+                    const SizedBox(height: 13),
+                    AnimatedSwitcher(
+                      duration: _duration(260),
+                      child: Text(
+                        _loading ? '…' : formatPaise(_monthSpent),
+                        key: ValueKey(_monthSpent),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 42,
+                          letterSpacing: -2,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _monthlyBudget == null ? 'BUDGET' : 'BUDGET LEFT',
-                              style: const TextStyle(
-                                color: Color(0xFFD6C6EC),
-                                fontSize: 10,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.1,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _monthlyBudget == null
-                                  ? 'Not set'
-                                  : formatPaise(_monthlyBudget! - _monthSpent),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 19,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ],
+                    ),
+                    const SizedBox(height: 6),
+                    if (_monthlyBudget != null) ...[
+                      const SizedBox(height: 8),
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(
+                          end: (_monthSpent / _monthlyBudget!).clamp(0.0, 1.0),
+                        ),
+                        duration: _duration(420),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, progress, _) => LinearProgressIndicator(
+                          value: progress,
+                          semanticsLabel: 'Monthly budget used',
+                          backgroundColor: Colors.white24,
+                          color: _monthSpent > _monthlyBudget!
+                              ? const Color(0xFFFFAB98)
+                              : const Color(0xFF99E5CE),
+                          minHeight: 7,
+                          borderRadius: BorderRadius.circular(6),
                         ),
                       ),
+                      const SizedBox(height: 10),
                     ],
-                  ),
-                ],
+                    Text(
+                      _budgetMessage(),
+                      style: const TextStyle(
+                        color: Color(0xFFE2D8EE),
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    const Divider(color: Color(0xFF635873)),
+                    const SizedBox(height: 9),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'MONEY IN',
+                                style: TextStyle(
+                                  color: Color(0xFFD6C6EC),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.1,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                formatPaise(_monthIncome),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _monthlyBudget == null
+                                    ? 'BUDGET'
+                                    : 'BUDGET LEFT',
+                                style: const TextStyle(
+                                  color: Color(0xFFD6C6EC),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.1,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _monthlyBudget == null
+                                    ? 'Not set'
+                                    : formatPaise(
+                                        _monthlyBudget! - _monthSpent,
+                                      ),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 10),
@@ -565,18 +622,22 @@ class _TodayScreenState extends State<TodayScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: _openPerks,
-              icon: const Icon(Icons.local_offer_outlined, size: 18),
-              label: const Text('Student perks'),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                TextButton.icon(
+                  onPressed: _openPerks,
+                  icon: const Icon(Icons.local_offer_outlined, size: 18),
+                  label: const Text('Student perks'),
+                ),
+                TextButton.icon(
+                  onPressed: _openBackup,
+                  icon: const Icon(Icons.backup_outlined, size: 18),
+                  label: const Text('Backup & CSV'),
+                ),
+              ],
             ),
-            const SizedBox(height: 5),
-            OutlinedButton.icon(
-              onPressed: _openBackup,
-              icon: const Icon(Icons.backup_outlined, size: 18),
-              label: const Text('Back up your data'),
-            ),
-            const SizedBox(height: 33),
+            const SizedBox(height: 12),
             Row(
               children: [
                 const Expanded(
@@ -646,14 +707,38 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
       ),
     ),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: _add,
-      backgroundColor: violet,
-      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-      icon: const Icon(Icons.add_rounded),
-      label: const Text(
-        'Add expense',
-        style: TextStyle(fontWeight: FontWeight.w900),
+    bottomNavigationBar: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: Row(
+          children: [
+            if (_expenses.any((e) => e.splitBillId == null)) ...[
+              IconButton.filledTonal(
+                tooltip: 'Repeat a purchase',
+                onPressed: _repeat,
+                icon: const Icon(Icons.replay_rounded),
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(52),
+                  backgroundColor: lavender,
+                  foregroundColor: ink,
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _add,
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 54)),
+                icon: const Icon(Icons.add_rounded),
+                label: const Text(
+                  'Add expense',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -689,20 +774,20 @@ class _ExpenseTile extends StatelessWidget {
               color: lavender,
               borderRadius: BorderRadius.circular(15),
             ),
-            child: Text(
+            child: Icon(
               const {
-                    'food': '☕',
-                    'mess': '🍲',
-                    'travel': '🚌',
-                    'study': '📚',
-                    'hostel': '🏠',
-                    'fees': '🎓',
-                    'shopping': '🛍',
-                    'bills': '🧾',
-                    'other': '✦',
+                    'food': Icons.local_cafe_rounded,
+                    'mess': Icons.ramen_dining_rounded,
+                    'travel': Icons.directions_bus_rounded,
+                    'study': Icons.menu_book_rounded,
+                    'hostel': Icons.home_rounded,
+                    'fees': Icons.school_rounded,
+                    'shopping': Icons.shopping_bag_rounded,
+                    'bills': Icons.receipt_long_rounded,
                   }[expense.categoryId] ??
-                  '✦',
-              style: const TextStyle(fontSize: 22),
+                  Icons.auto_awesome_rounded,
+              size: 22,
+              color: violet,
             ),
           ),
           const SizedBox(width: 12),
@@ -770,7 +855,8 @@ class _ExpenseTile extends StatelessWidget {
 }
 
 class AddExpenseSheet extends StatefulWidget {
-  const AddExpenseSheet({this.existing, super.key});
+  const AddExpenseSheet({this.existing, this.template, super.key});
+  final ExpenseRecord? template;
   final ExpenseRecord? existing;
   @override
   State<AddExpenseSheet> createState() => _AddExpenseSheetState();
@@ -787,7 +873,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
   @override
   void initState() {
     super.initState();
-    final existing = widget.existing;
+    final existing = widget.existing ?? widget.template;
     if (existing != null) {
       final rupees = existing.amountPaise ~/ 100;
       final paise = existing.amountPaise % 100;
@@ -867,7 +953,11 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            widget.existing == null ? 'NEW EXPENSE' : 'EDIT EXPENSE',
+            widget.template != null
+                ? 'REPEAT PURCHASE'
+                : widget.existing == null
+                ? 'NEW EXPENSE'
+                : 'EDIT EXPENSE',
             style: TextStyle(
               color: violet,
               fontSize: 11,

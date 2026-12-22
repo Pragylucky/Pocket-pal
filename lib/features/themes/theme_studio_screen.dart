@@ -93,6 +93,106 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
     }
   }
 
+  Future<void> _editColor(String token, String hex) async {
+    final initial = Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
+    var hsv = HSVColor.fromColor(initial);
+    String? error;
+    final result = await showDialog<PocketThemeSpec>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (context, update) {
+          final color = hsv.toColor();
+          final value =
+              '#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
+          Widget slider(
+            String title,
+            double current,
+            double max,
+            HSVColor Function(double) change,
+          ) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title),
+              Slider(
+                value: current,
+                max: max,
+                onChanged: (v) => update(() {
+                  hsv = change(v);
+                  error = null;
+                }),
+              ),
+            ],
+          );
+          return AlertDialog(
+            scrollable: true,
+            title: Text('Edit $token'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  height: 68,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.black26),
+                  ),
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: color.computeLuminance() > .18
+                          ? Colors.black
+                          : Colors.white,
+                    ),
+                  ),
+                ),
+                slider('Hue', hsv.hue, 360, hsv.withHue),
+                slider('Saturation', hsv.saturation, 1, hsv.withSaturation),
+                slider('Brightness', hsv.value, 1, hsv.withValue),
+                if (error != null)
+                  Text(
+                    error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final data = _draft.toJson();
+                  final tokens = data['tokens'] as Map<String, Object>;
+                  (tokens['colors'] as Map<String, String>)[token] = value;
+                  if (PocketThemeSpec.presets.any(
+                    (p) => p.name == _draft.name,
+                  )) {
+                    data['name'] = 'My palette';
+                  }
+                  try {
+                    final candidate = PocketThemeSpec.fromJsonString(
+                      jsonEncode(data),
+                    );
+                    Navigator.pop(dialog, candidate);
+                  } on FormatException catch (e) {
+                    update(() => error = e.message);
+                  }
+                },
+                child: const Text('Apply'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (mounted && result != null) await _apply(result);
+  }
+
   Future<void> _editJson() async {
     final controller = TextEditingController(text: _draft.toPrettyJson());
     final imported = await showDialog<String>(
@@ -137,6 +237,9 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
   Widget build(BuildContext context) {
     final spec = _draft;
     final textColor = spec.ink;
+    final palette =
+        (spec.toJson()['tokens'] as Map<String, Object>)['colors']
+            as Map<String, String>;
     return Scaffold(
       appBar: AppBar(title: const Text('Theme studio')),
       body: SafeArea(
@@ -222,8 +325,8 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
                     child: Text(
                       'Add expense  +',
                       style: TextStyle(
-                        color: spec.isDark
-                            ? const Color(0xFF211B29)
+                        color: spec.accent.computeLuminance() > .18
+                            ? Colors.black
                             : Colors.white,
                         fontWeight: FontWeight.w800,
                       ),
@@ -252,6 +355,42 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
                     label: Text(preset.name),
                     selected: spec.name == preset.name,
                     onSelected: (_) => _apply(preset),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'PALETTE',
+              style: TextStyle(
+                color: spec.accent,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.3,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final item in palette.entries)
+                  ActionChip(
+                    avatar: Container(
+                      decoration: BoxDecoration(
+                        color: Color(
+                          int.parse(item.value.substring(1), radix: 16) |
+                              0xFF000000,
+                        ),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: spec.ink.withValues(alpha: .25),
+                        ),
+                      ),
+                    ),
+                    label: Text(item.key),
+                    onPressed: _busy
+                        ? null
+                        : () => _editColor(item.key, item.value),
                   ),
               ],
             ),

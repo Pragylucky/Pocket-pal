@@ -6,7 +6,7 @@ A free, open-source, offline-first spending companion for Android and iOS. Built
 
 ## Current status
 
-This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, local friend splits with equal/custom shares, editing and settlements, monthly insights, an interactive Pip studio, a first theme studio, manual ledger backup/restore, and an initial sourced Student Perks catalog. The full Pip personality system and a large sourced fact library are still in development. Make a backup before testing with important financial records; backup/restore has not yet been exercised on physical Android and iOS devices.
+This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, local friend splits with equal/custom shares, editing and settlements, monthly insights, an interactive Pip studio, a first theme studio, manual ledger backup/restore, and an initial sourced Student Perks catalog. Pip has 52 [offline facts](docs/FACT_SOURCES.md) that shuffle without repeating across visits. More character reactions and facts are in development. Make a backup before testing with important financial records; backup/restore has not yet been exercised on physical Android and iOS devices.
 
 The approved visual and motion prototypes are being translated into native app components. Pip now uses bundled vector layers from the approved Figma design, with study, pet, play, rest, income, and big-payment reactions. Cozy, Cheeky, and Focused personalities change Pip's dialogue and are stored locally. The animation is a work in progress and can be disabled by the operating system's reduced-motion setting.
 
@@ -29,12 +29,19 @@ The initial project was generated with Flutter 3.50.3. Android and iOS folders a
 ## Everyday use
 
 - On Today, tap Pip to visit the studio. The daily allowance divides your remaining monthly budget by the days left, including today.
+- Tap the replay arrow beside **Add expense** to review and repeat a recent individual purchase. Saving creates a new entry.
 - Open **All activity** to search notes, categories, payment methods and reason tags. Filter by income, expenses, splits or regret. Use the entry menu to correct income or rate a purchase.
 - Under **Splits**, add friends, create a group and tap it to start a shared bill. Groups are reusable lists. Editing or removing one keeps existing bills and per-friend balances intact.
 
 ## Backups
 
-Tap **Back up your data** on Today to save or restore a JSON file. The file includes transactions, reflections, split balances, budgets, friends, groups, and settings. Restore shows a count preview and replaces the current local data only after confirmation. Import runs inside a SQLite transaction, so a failed validation or constraint check keeps the existing database. Backups are plain JSON and **not encrypted**; store them privately. This build exports version 2 backups up to 20 MB and accepts version 1 backups. Restoring a version 1 backup replaces the ledger with one that has no saved groups. Older builds cannot import version 2.
+Tap **Backup & CSV** on Today to save or restore a JSON file. The file includes transactions, reflections, split balances, budgets, friends, groups, and settings. Restore shows a count preview and replaces the current local data only after confirmation. Import runs inside a SQLite transaction, so a failed validation or constraint check keeps the existing database. Backups are plain JSON and **not encrypted**; store them privately. This build exports version 2 backups up to 20 MB and accepts version 1 backups. Restoring a version 1 backup replaces the ledger with one that has no saved groups. Older builds cannot import version 2.
+
+## CSV import
+
+Open **Backup & CSV → Import CSV** to preview a UTF-8 file before adding rows. Use the [example template](docs/pocket-pal-example.csv). Files support up to 5,000 entries and 1 MB. Use one line per entry with a local calendar date, a positive amount in rupees and a method of UPI, Cash, Card or Other. Leave income categories empty. For expenses use food, mess, travel, study, hostel, fees, shopping, bills or other.
+
+The preview skips matching date, kind, amount, category, method and note combinations within the file or in active individual entries. Give separate purchases distinct notes if they would otherwise match. CSV import adds individual entries only. Use JSON backups for splits, ratings and settings.
 
 ## Student Perks
 
@@ -42,7 +49,7 @@ The first catalog has seven links across food, travel, fashion, tech, and subscr
 
 ## Themes
 
-Theme Studio includes four original presets, controls for font size, corner radius, spacing density, and motion intensity, and offline JSON import/export through the device file picker. Theme JSON contains only appearance tokens and never includes ledger data. The palette applies to app-level Material controls and the Today, Splits, and Insights screens; some fixed illustrations and supporting colors are still being migrated. Theme files are limited to 8 KB, use schema version 1, and reject missing or unknown fields, malformed colors, out-of-range values, and low-contrast text.
+Theme Studio includes six original presets, a visual palette editor, controls for font size, corner radius, spacing density, and motion intensity, and offline JSON import/export through the device file picker. Theme JSON contains only appearance tokens and never includes ledger data. The palette applies to app-level Material controls and the Today, Splits, and Insights screens; some fixed illustrations and supporting colors are still being migrated. Theme files are limited to 8 KB, use schema version 1, and reject missing or unknown fields, malformed colors, out-of-range values, and low-contrast text.
 
 ```json
 {
@@ -69,7 +76,7 @@ Theme Studio includes four original presets, controls for font size, corner radi
 
 1. Test saved groups and activity search with large ledgers on physical devices.
 2. Expand insights, theme tokens, Pip personalities and motion controls.
-3. Add sourced offline facts, verified student deals, CSV import, backup and restore.
+3. Add sourced offline facts, verified student deals and more import formats.
 4. Test accessibility, performance, migrations, and release builds on real Android and iOS devices.
 
 GitHub Actions compiles a **debug APK artifact** for development testing. A signed release APK will be provided as a GitHub release asset when Android testing is complete. iOS distribution requires a separate Apple-supported route; an APK cannot install on iPhone.

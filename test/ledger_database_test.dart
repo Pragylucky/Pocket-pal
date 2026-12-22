@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pal/data/ledger_database.dart';
+import 'package:pocket_pal/data/csv_import.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -270,4 +271,37 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test(
+    'CSV preview handles quotes, checks dates and prevents duplicate writes',
+    () async {
+      const expense =
+          '2025-04-01,expense,"1,245.50",travel,UPI,"Cab, ""shared"""';
+      const income = '2025-04-01,income,2500,,Cash,Grant';
+      const source =
+          '\ufeff${CsvImport.template}\r\n$expense\r\n$income\r\n$expense';
+      final plan = await CsvImport.preview(source);
+      expect(plan.entries.first.note, 'Cab, "shared"');
+      expect(plan.skipped, 1);
+      final db = LedgerDatabase.instance;
+      final month = DateTime(2025, 4);
+      final spent = await db.monthSpent(month);
+      final received = await db.monthIncome(month);
+      await plan.save();
+      expect(await db.monthSpent(month), spent + 124550);
+      expect(await db.monthIncome(month), received + 250000);
+      await expectLater(plan.save(), throwsFormatException);
+      expect((await CsvImport.preview(source)).entries, isEmpty);
+      for (final bad in [
+        '2025-02-31,expense,1,food,UPI,x',
+        '2025-01-01,income,1,food,UPI,x',
+        '2025-04-01,expense,1,food,UPI,"oops',
+      ]) {
+        await expectLater(
+          CsvImport.preview('$source\n$bad'),
+          throwsFormatException,
+        );
+      }
+    },
+  );
 }

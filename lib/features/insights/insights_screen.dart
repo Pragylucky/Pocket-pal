@@ -100,12 +100,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     tooltip: 'Back',
                   ),
                   const SizedBox(width: 4),
-                  const Text(
-                    'pocket pal',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -1,
+                  const Expanded(
+                    child: Text(
+                      'pocket pal',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -1,
+                      ),
                     ),
                   ),
                 ],

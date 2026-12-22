@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/ledger_backup.dart';
+import '../../data/csv_import.dart';
+import '../../data/money.dart';
 import '../../design/theme_spec.dart';
 
 class BackupScreen extends StatefulWidget {
@@ -99,6 +101,91 @@ class _BackupScreenState extends State<BackupScreen> {
     }
   }
 
+  Future<void> _importCsv() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['csv'],
+      );
+      if (file == null) return;
+      final length = file.lengthSync() ?? await file.length();
+      if (length != null && length > CsvImport.maxBytes) {
+        throw const FormatException('Use a CSV smaller than 1 MB.');
+      }
+      final plan = await CsvImport.preview(
+        utf8.decode(await file.readAsBytes()),
+      );
+      if (!mounted) return;
+      if (plan.entries.isEmpty) {
+        _message('All ${plan.skipped} rows match existing entries.');
+        return;
+      }
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text('Add ${plan.entries.length} entries?'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${plan.skipped} identical rows skipped. Dates, amounts, kinds, categories, methods and notes must all match.',
+                ),
+                const SizedBox(height: 10),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: plan.entries.length,
+                    itemBuilder: (_, i) {
+                      final row = plan.entries[i];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          '${row.kind == "income" ? "+" : "−"}${formatPaise(row.amount)} · ${row.category ?? "Income"}',
+                        ),
+                        subtitle: Text(
+                          '${row.date} · ${row.method} ${row.note}',
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Import'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      await plan.save();
+      if (!mounted) return;
+      _message('Added ${plan.entries.length} entries.');
+      Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted) {
+        _message(
+          error is FormatException
+              ? error.message
+              : 'Could not import this CSV.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   void _message(String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
@@ -136,6 +223,24 @@ class _BackupScreenState extends State<BackupScreen> {
             onPressed: _busy ? null : _restore,
             icon: const Icon(Icons.settings_backup_restore_rounded),
             label: const Text('Restore from file'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _importCsv,
+            icon: const Icon(Icons.table_chart_outlined),
+            label: const Text('Import CSV'),
+          ),
+          const ExpansionTile(
+            title: Text('CSV format'),
+            children: [
+              SelectableText(
+                'Header\n${CsvImport.template}\n\nExample rows\n2026-01-12,expense,45.50,food,UPI,Chai\n2026-01-12,income,500,,Cash,Allowance',
+              ),
+              SizedBox(height: 10),
+              Text(
+                'Use positive rupee amounts and one row per entry. Methods are UPI, Cash, Card or Other. Leave the category blank for income. Expense categories are food, mess, travel, study, hostel, fees, shopping, bills and other. Use distinct notes for identical purchases. Limit 1 MB and 5,000 rows.',
+              ),
+            ],
           ),
           if (_busy)
             const Padding(

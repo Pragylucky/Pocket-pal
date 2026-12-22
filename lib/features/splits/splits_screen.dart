@@ -210,20 +210,36 @@ class _SplitsScreenState extends State<SplitsScreen> {
                     tooltip: 'Back',
                   ),
                   const SizedBox(width: 4),
-                  const Text(
-                    'pocket pal',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -1,
+                  const Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'pocket pal',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -1,
+                        ),
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  TextButton.icon(
-                    onPressed: _addFriend,
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                    label: const Text('Friend'),
-                  ),
+                  if (MediaQuery.sizeOf(context).width < 375 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 16)
+                    IconButton(
+                      onPressed: _addFriend,
+                      tooltip: 'Add friend',
+                      icon: const Icon(Icons.person_add_alt_1_rounded),
+                    )
+                  else
+                    TextButton.icon(
+                      onPressed: _addFriend,
+                      icon: const Icon(
+                        Icons.person_add_alt_1_rounded,
+                        size: 18,
+                      ),
+                      label: const Text('Friend'),
+                    ),
                 ],
               ),
               const SizedBox(height: 31),
