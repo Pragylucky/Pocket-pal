@@ -299,22 +299,22 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
                     'A little room for joy.',
                     style: TextStyle(
                       color: spec.ink,
-                      fontSize: 21 * spec.fontScale,
+                      fontSize: 21,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
                   const SizedBox(height: 5),
                   Text(
                     'Previewing ${spec.name}',
-                    style: TextStyle(
-                      color: spec.muted,
-                      fontSize: 13 * spec.fontScale,
-                    ),
+                    style: TextStyle(color: spec.muted, fontSize: 13),
                   ),
                   const SizedBox(height: 15),
                   Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    constraints: const BoxConstraints(minHeight: 36),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 8,
+                    ),
                     alignment: Alignment.centerLeft,
                     decoration: BoxDecoration(
                       color: spec.accent,

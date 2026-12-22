@@ -156,7 +156,7 @@ class _ActivityScreenState extends State<_ActivityScreen> {
                 fillColor: surface,
                 border: OutlineInputBorder(
                   borderSide: BorderSide.none,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(themedRadius(18)),
                 ),
               ),
               onChanged: (value) {

@@ -81,12 +81,46 @@ class _PocketPalAppState extends State<PocketPalApp> {
               borderRadius: BorderRadius.circular(spec.cornerRadius),
             ),
           ),
-          textTheme: base.textTheme.apply(fontSizeFactor: spec.fontScale),
+          cardTheme: CardThemeData(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(spec.cornerRadius),
+            ),
+          ),
         ),
+        builder: (context, child) {
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(
+              textScaler: _PocketTextScaler(media.textScaler, spec.fontScale),
+            ),
+            child: child!,
+          );
+        },
         home: const TodayScreen(),
       );
     },
   );
+}
+
+class _PocketTextScaler extends TextScaler {
+  const _PocketTextScaler(this.system, this.factor);
+  final TextScaler system;
+  final double factor;
+
+  @override
+  double scale(double fontSize) => system.scale(fontSize) * factor;
+
+  @override
+  double get textScaleFactor => scale(14) / 14;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _PocketTextScaler &&
+      other.system == system &&
+      other.factor == factor;
+
+  @override
+  int get hashCode => Object.hash(system, factor);
 }
 
 class TodayScreen extends StatefulWidget {
@@ -690,7 +724,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 padding: const EdgeInsets.all(27),
                 decoration: BoxDecoration(
                   color: surface,
-                  borderRadius: BorderRadius.circular(25),
+                  borderRadius: BorderRadius.circular(themedRadius(25)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -778,7 +812,7 @@ class _ExpenseTile extends StatelessWidget {
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(21),
+        borderRadius: BorderRadius.circular(themedRadius(21)),
       ),
       child: Row(
         children: [
@@ -788,7 +822,7 @@ class _ExpenseTile extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: lavender,
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(themedRadius(15)),
             ),
             child: Icon(
               const {
@@ -1033,7 +1067,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
               filled: true,
               fillColor: lavender,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(themedRadius(20)),
                 borderSide: BorderSide.none,
               ),
             ),
@@ -1295,7 +1329,7 @@ class _AmountSheetState extends State<_AmountSheet> {
                 filled: true,
                 fillColor: lavender,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(themedRadius(20)),
                   borderSide: BorderSide.none,
                 ),
               ),

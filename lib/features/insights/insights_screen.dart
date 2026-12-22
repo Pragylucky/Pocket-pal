@@ -187,10 +187,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 _monthlySummary(snapshot, isCurrentMonth),
                 const SizedBox(height: 16),
                 Container(
-                  padding: const EdgeInsets.all(23),
+                  padding: EdgeInsets.all(themedSpacing(23)),
                   decoration: BoxDecoration(
                     color: heroCard,
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: BorderRadius.circular(themedRadius(28)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,10 +236,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
                 const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.all(themedSpacing(20)),
                   decoration: BoxDecoration(
                     color: surface,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(themedRadius(24)),
                   ),
                   child: categoriesSorted.isEmpty
                       ? Text(
@@ -294,10 +294,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
                 const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.all(themedSpacing(20)),
                   decoration: BoxDecoration(
                     color: surface,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(themedRadius(24)),
                   ),
                   child: snapshot.ratedEntries == 0
                       ? Text(
@@ -339,10 +339,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
                 const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.all(themedSpacing(20)),
                   decoration: BoxDecoration(
                     color: lavender,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(themedRadius(24)),
                   ),
                   child: repeatReasons.isEmpty
                       ? Text(
@@ -390,10 +390,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final budget = _budget;
     final difference = spent - _previousSpent;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(themedSpacing(20)),
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(themedRadius(24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

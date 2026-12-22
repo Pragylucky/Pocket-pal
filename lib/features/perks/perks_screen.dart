@@ -154,12 +154,12 @@ class _DealCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 9),
       child: Material(
         color: surface,
-        borderRadius: BorderRadius.circular(21),
+        borderRadius: BorderRadius.circular(themedRadius(21)),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(21),
+          borderRadius: BorderRadius.circular(themedRadius(21)),
           child: Padding(
-            padding: const EdgeInsets.all(17),
+            padding: EdgeInsets.all(themedSpacing(17)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

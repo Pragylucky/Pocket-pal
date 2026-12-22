@@ -57,7 +57,7 @@ The first catalog has seven links across food, travel, fashion, tech, and subscr
 
 ## Themes
 
-Theme Studio includes six original presets, a visual palette editor, controls for font size, corner radius, spacing density, and motion intensity, and offline JSON import/export through the device file picker. Theme JSON contains only appearance tokens and never includes ledger data. The palette applies to app-level Material controls and the Today, Splits, and Insights screens; some fixed illustrations and supporting colors are still being migrated. Theme files are limited to 8 KB, use schema version 1, and reject missing or unknown fields, malformed colors, out-of-range values, and low-contrast text.
+Theme Studio includes six original presets, a visual palette editor, controls for font size, corner radius, spacing density, and motion intensity, and offline JSON import/export through the device file picker. Theme JSON contains only appearance tokens and never includes ledger data. Font sizing combines the selected theme with the device's accessibility setting; customized corners and spacing reach the Today, Activity, Insights and Perks screens. Some fixed illustrations and supporting colors are still being migrated. Theme files are limited to 8 KB, use schema version 1, and reject missing or unknown fields, malformed colors, out-of-range values, and low-contrast text.
 
 ```json
 {

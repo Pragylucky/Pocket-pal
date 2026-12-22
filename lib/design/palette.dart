@@ -8,6 +8,10 @@ Color get lavender => PocketThemeStore.instance.active.value.soft;
 Color get paper => PocketThemeStore.instance.active.value.background;
 Color get muted => PocketThemeStore.instance.active.value.muted;
 Color get surface => PocketThemeStore.instance.active.value.surface;
+double themedRadius(double standard) =>
+    standard * PocketThemeStore.instance.active.value.cornerRadius / 24;
+double themedSpacing(double standard) =>
+    standard * PocketThemeStore.instance.active.value.spacingDensity;
 Color get heroCard => PocketThemeStore.instance.active.value.isDark
     ? PocketThemeStore.instance.active.value.surface
     : PocketThemeStore.instance.active.value.ink;
