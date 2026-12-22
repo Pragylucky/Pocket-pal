@@ -17,6 +17,10 @@ class _SplitsScreenState extends State<SplitsScreen> {
   List<FriendGroup> _groups = const [];
   List<SplitBillRecord> _bills = const [];
   List<SettlementRecord> _settlements = const [];
+  int _billLimit = 30;
+  int _settlementLimit = 30;
+  bool _moreBills = false;
+  bool _moreSettlements = false;
   Map<String, int> _balances = const {};
   bool _loading = true;
   String? _error;
@@ -28,18 +32,30 @@ class _SplitsScreenState extends State<SplitsScreen> {
   }
 
   Future<void> _refresh() async {
+    final billLimit = _billLimit;
+    final settlementLimit = _settlementLimit;
     try {
       final people = await LedgerDatabase.instance.people();
       final groups = await LedgerDatabase.instance.groups();
-      final bills = await LedgerDatabase.instance.splitBills();
-      final settlements = await LedgerDatabase.instance.settlementHistory();
+      final bills = await LedgerDatabase.instance.splitBills(
+        limit: billLimit + 1,
+      );
+      final settlements = await LedgerDatabase.instance.settlementHistory(
+        limit: settlementLimit + 1,
+      );
       final balances = await LedgerDatabase.instance.friendBalances();
-      if (!mounted) return;
+      if (!mounted ||
+          billLimit != _billLimit ||
+          settlementLimit != _settlementLimit) {
+        return;
+      }
       setState(() {
         _people = people;
         _groups = groups;
-        _bills = bills;
-        _settlements = settlements;
+        _bills = bills.take(billLimit).toList();
+        _settlements = settlements.take(settlementLimit).toList();
+        _moreBills = bills.length > billLimit;
+        _moreSettlements = settlements.length > settlementLimit;
         _balances = balances;
         _loading = false;
         _error = null;
@@ -125,6 +141,73 @@ class _SplitsScreenState extends State<SplitsScreen> {
     }
   }
 
+  String _personName(String id) => id == 'self'
+      ? 'You'
+      : _people.where((p) => p.id == id).map((p) => p.name).firstOrNull ??
+            'Friend';
+
+  Future<void> _viewBill(SplitBillRecord bill) async {
+    try {
+      final shares = await LedgerDatabase.instance.splitShares(bill.id);
+      if (!mounted) return;
+      final summary = [
+        bill.note?.isNotEmpty == true
+            ? bill.note!
+            : categories[bill.categoryId] ?? 'Shared bill',
+        MaterialLocalizations.of(context).formatMediumDate(bill.occurredAt),
+        'Total: ${formatPaise(bill.totalPaise)}',
+        'Paid by: ${_personName(bill.payerId)}',
+        '',
+        'Original shares:',
+        for (final share in shares.entries)
+          '${_personName(share.key)}: ${formatPaise(share.value)}',
+      ].join('\n');
+      final copy = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          scrollable: true,
+          title: const Text('Bill breakdown'),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SelectableText(summary),
+              const SizedBox(height: 12),
+              Text(
+                'These are the original bill shares. Settlements are recorded separately.',
+                style: TextStyle(color: muted, fontSize: 12),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: const Text('Close'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(dialog, true),
+              icon: const Icon(Icons.copy_rounded),
+              label: const Text('Copy summary'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || copy != true) return;
+      await Clipboard.setData(ClipboardData(text: summary));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Bill summary copied.')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open the bill summary.')),
+        );
+      }
+    }
+  }
+
   Future<void> _settle(PersonRecord person, int balance) async {
     if (balance == 0) return;
     final saved = await showModalBottomSheet<bool>(
@@ -191,10 +274,6 @@ class _SplitsScreenState extends State<SplitsScreen> {
     final youOwe = _balances.values
         .where((value) => value < 0)
         .fold<int>(0, (a, b) => a - b);
-    String personName(String id) => id == 'self'
-        ? 'You'
-        : _people.where((p) => p.id == id).map((p) => p.name).firstOrNull ??
-              'Friend';
     return Scaffold(
       body: SafeArea(
         child: RefreshIndicator(
@@ -460,7 +539,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
                       leading: Icon(Icons.groups_rounded, color: violet),
                       title: Text(group.name),
                       subtitle: Text(
-                        ['You', ...group.members.map(personName)].join(' · '),
+                        ['You', ...group.members.map(_personName)].join(' · '),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -525,7 +604,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
                                   ),
                                 ),
                                 Text(
-                                  'Paid by ${personName(bill.payerId)} · Total ${formatPaise(bill.totalPaise)}',
+                                  'Paid by ${_personName(bill.payerId)} · Total ${formatPaise(bill.totalPaise)}',
                                   style: TextStyle(color: muted, fontSize: 12),
                                 ),
                               ],
@@ -548,10 +627,16 @@ class _SplitsScreenState extends State<SplitsScreen> {
                           ),
                           PopupMenuButton<String>(
                             tooltip: 'Split options',
-                            onSelected: (action) => action == 'edit'
-                                ? _editBill(bill)
-                                : _removeBill(bill),
+                            onSelected: (action) {
+                              if (action == 'view') _viewBill(bill);
+                              if (action == 'edit') _editBill(bill);
+                              if (action == 'delete') _removeBill(bill);
+                            },
                             itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'view',
+                                child: Text('View / copy breakdown'),
+                              ),
                               PopupMenuItem(
                                 value: 'edit',
                                 child: Text('Edit split'),
@@ -566,6 +651,14 @@ class _SplitsScreenState extends State<SplitsScreen> {
                       ),
                     ),
                   ),
+                ),
+              if (_moreBills)
+                TextButton(
+                  onPressed: () {
+                    _billLimit += 30;
+                    _refresh();
+                  },
+                  child: const Text('Load older bills'),
                 ),
               if (_settlements.isNotEmpty) ...[
                 const SizedBox(height: 23),
@@ -587,8 +680,8 @@ class _SplitsScreenState extends State<SplitsScreen> {
                         ),
                         title: Text(
                           settlement.direction == 'received'
-                              ? '${personName(settlement.personId)} paid you'
-                              : 'You paid ${personName(settlement.personId)}',
+                              ? '${_personName(settlement.personId)} paid you'
+                              : 'You paid ${_personName(settlement.personId)}',
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                         subtitle: Text(formatPaise(settlement.amountPaise)),
@@ -601,6 +694,14 @@ class _SplitsScreenState extends State<SplitsScreen> {
                     ),
                   ),
                 ),
+                if (_moreSettlements)
+                  TextButton(
+                    onPressed: () {
+                      _settlementLimit += 30;
+                      _refresh();
+                    },
+                    child: const Text('Load older settlements'),
+                  ),
               ],
             ],
           ),

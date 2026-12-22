@@ -772,9 +772,10 @@ class LedgerDatabase {
     return billId;
   }
 
-  Future<List<SplitBillRecord>> splitBills() async {
+  Future<List<SplitBillRecord>> splitBills({int? limit}) async {
     final db = await database;
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT b.id, b.transaction_id, b.paid_by_person_id,
              t.amount_paise, t.category_id, t.payment_method, t.note, t.occurred_at,
              s.amount_paise AS own_share_paise
@@ -783,7 +784,10 @@ class LedgerDatabase {
       JOIN split_shares s ON s.bill_id = b.id AND s.person_id = 'self'
       WHERE t.deleted_at IS NULL
       ORDER BY t.occurred_at DESC, t.created_at DESC
-    ''');
+      LIMIT ?
+    ''',
+      [limit ?? -1],
+    );
     return rows
         .map(
           (row) => SplitBillRecord(
@@ -953,10 +957,11 @@ class LedgerDatabase {
     });
   }
 
-  Future<List<SettlementRecord>> settlementHistory() async {
+  Future<List<SettlementRecord>> settlementHistory({int? limit}) async {
     final rows = await (await database).query(
       'settlements',
       orderBy: 'occurred_at DESC, rowid DESC',
+      limit: limit,
     );
     return rows
         .map(

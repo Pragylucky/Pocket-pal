@@ -43,6 +43,7 @@ Read [Privacy and local data](PRIVACY.md) before using real records.
 - In Insights, set, edit or remove the budget for the displayed month independently of other months.
 - Under **Splits**, add friends, create a group and tap it to start a shared bill. Groups are reusable lists. Editing or removing one keeps existing bills and per-friend balances intact.
 - Shared bills can be logged and corrected for earlier dates. Updating a bill date changes the month used in spending totals and preserves its outstanding shares.
+- View or copy a bill's original per-person breakdown from its menu. Split and settlement history loads in batches, with older entries available on demand.
 
 ## Backups
 

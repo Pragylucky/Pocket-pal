@@ -191,6 +191,7 @@ void main() {
     final friendPaid = (await ledger.splitBills()).firstWhere(
       (bill) => bill.id == friendPaidId,
     );
+    expect((await ledger.splitBills(limit: 1)).single.id, friendPaidId);
     await ledger.deleteExpense(friendPaid.transactionId);
     expect(await ledger.monthSpent(month), before + 5001);
     expect((await ledger.friendBalances())[friend.id], 0);

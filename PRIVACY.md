@@ -9,6 +9,7 @@ Pocket Pal works offline without an account. The app stores spending, income, no
 - Choose a private destination in the system file picker. If you choose a cloud folder, the provider can sync the exported file. Removing Pocket Pal leaves exported files wherever you saved them.
 - Restoring replaces your current ledger. An older backup can bring back entries you removed later. CSV import adds purchases and income after you review them.
 - The paste button reads copied text only when you tap it in the expense form. It extracts rupee amount candidates locally and asks you to choose. The original text is not stored or transmitted.
+- Copying a split breakdown places its original shares, participant names and bill note on your device clipboard. Review the preview before copying it into another app.
 - Theme JSON contains appearance settings and a theme name. Avoid putting private details in the name.
 - Opening a Student Perks link sends you to another site in an external app. That site has its own privacy practices. Pocket Pal does not attach transaction data to the link.
 
