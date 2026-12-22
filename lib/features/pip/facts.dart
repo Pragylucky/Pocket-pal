@@ -70,6 +70,66 @@ const pipFacts = <String, String>{
   'math-triangle': 'Stack coins in ten rows with one more coin in each row, starting with one. You’ll need 55 coins.',
   'math-zero':
       'A lakh has five zeroes. A crore is a hundred lakhs, with seven zeroes.',
+  'moon-distance': 'The Moon is usually about 385,000 kilometres away. That is almost ten trips around Earth’s equator.',
+  'moon-far-side': 'We usually see the same face of the Moon because its spin matches its orbit. The far side was first photographed in 1959.',
+  'moon-rocks': 'The Apollo crews returned with about 382 kg of lunar material. Scientists still study those samples.',
+  'moon-air': 'The Moon has an incredibly sparse exosphere, so an astronaut cannot breathe there without equipment.',
+  'sun-volume':
+      'Roughly 1.3 million Earth-sized volumes could fit inside the Sun.',
+  'sun-core': 'The centre of the Sun reaches around 15 million °C, hot enough for hydrogen nuclei to fuse.',
+  'sun-corona': 'The Sun’s outer atmosphere can get much hotter than the visible layer underneath it.',
+  'sun-name': 'The word solar comes from sol, the Latin name for the Sun.',
+  'sun-neighbour': 'The closest star beyond our Sun is Proxima Centauri, just over four light-years away.',
+  'comet-coma': 'A comet can be only a few kilometres wide but grow an envelope of gas and dust hundreds of thousands of kilometres across.',
+  'comet-stardust':
+      'NASA’s Stardust mission brought comet dust back to Earth in 2006.',
+  'comet-impact': 'In 2005, a NASA spacecraft deliberately hit comet Tempel 1 to learn what was hidden below its surface.',
+  'comet-names': 'Comets are commonly named after the people or instruments that discover them.',
+  'water-rock': 'Groundwater can occupy tiny pores and cracks in rock, rather than just flowing through underground rivers.',
+  'water-cloud':
+      'Clouds form when water vapour condenses into droplets or ice particles.',
+  'water-sun': 'Sunlight and gravity drive much of Earth’s water cycle: evaporation lifts water vapour, and gravity brings rain down.',
+  'water-spring':
+      'Water stored beneath the ground can emerge naturally as a spring.',
+  'water-permafrost': 'Ground that stays at 0 °C or colder for at least two years is called permafrost.',
+  'coral-animal': 'A coral reef is built by animals. Many of the coral structures you see are colonies of tiny individual polyps.',
+  'coral-partnership': 'Many shallow-water corals host algae that share food produced using sunlight.',
+  'coral-depth':
+      'Some corals live far below the sunlit ocean, in cold and dark water.',
+  'coral-skeleton': 'Stony coral polyps build mineral skeletons. Over generations these can form a reef.',
+  'turtle-green': 'Green sea turtles get their name from their greenish internal fat, rather than their shell colour.',
+  'turtle-hawksbill': 'A hawksbill turtle uses its pointed beak to reach food tucked into gaps in reefs.',
+  'turtle-breath': 'Sea turtles breathe air, yet under natural conditions they can remain underwater for hours.',
+  'turtle-arribada': 'Some sea turtles nest together in huge gatherings called arribadas, a Spanish word meaning arrivals.',
+  'turtle-leatherback': 'Leatherback turtles have been recorded diving nearly 1,200 metres beneath the ocean surface.',
+  'flamingo-colour': 'Flamingos get their pink and red colours through pigments in foods such as algae and tiny crustaceans.',
+  'flamingo-beak': 'A flamingo’s beak acts like a sieve, separating small food particles from water.',
+  'flamingo-nest': 'Flamingo parents build a mound of mud together and usually lay one egg in its hollow top.',
+  'flamingo-night': 'Flamingos sometimes travel long distances at night.',
+  'math-paper-size': 'Cut an A4 sheet in half across its long side and each half is A5. Both have nearly the same shape as the original.',
+  'math-handshake': 'If ten people each shake hands with everyone else once, the group makes 45 handshakes.',
+  'math-binary': 'Eight switches with two possible states each can represent 256 different patterns.',
+  'math-cube': 'Doubling the side length of a cube makes its volume eight times as large.',
+  'math-circle': 'The distance around a circle is about 3.14 times its diameter, whatever size the circle is.',
+  'math-hexagon':
+      'Six equilateral triangles placed point to point make a regular hexagon.',
+  'math-angles': 'Walk all the way around a simple polygon and your signed turns add to a full 360° rotation.',
+  'math-palindrome': 'The year 2002 reads identically from either direction. The next year with that property is 2112.',
+  'math-birthday': 'In a group of 23 people, the chance of a shared birthday is over 50% if birthdays are equally likely and independent.',
+  'math-cards': 'A standard 52-card deck can be arranged in roughly 8 × 10⁶⁷ different orders.',
+  'math-factorial':
+      'Five distinct books can be placed on a shelf in 120 different orders.',
+  'math-median': 'The median of ₹10, ₹20 and ₹900 is ₹20. The average is ₹310, pulled upward by the large purchase.',
+  'math-average-speed': 'Travelling 10 km at 10 km/h and 10 km at 20 km/h gives an average speed of about 13.3 km/h.',
+  'math-litre': 'A litre of water fills a cube ten centimetres wide, ten centimetres tall and ten centimetres deep.',
+  'money-fifty': 'Saving ₹50 every week adds up to ₹2,600 in 52 weeks.',
+  'money-unit': 'A 500 g packet for ₹80 costs ₹160 per kg. A 750 g packet for ₹110 costs about ₹147 per kg.',
+  'money-break-even': 'A ₹300 annual pass that saves ₹25 per use needs 12 uses just to recover its price.',
+  'money-per-day':
+      'A ₹900 monthly subscription works out to ₹30 per day in a 30-day month.',
+  'money-split-percent': 'A 60–40 split of ₹455 gives shares of ₹273 and ₹182.',
+  'money-price-compare': 'Paying ₹200 for 400 ml is the same unit price as paying ₹250 for 500 ml.',
+  'money-change': 'A price of ₹349 followed by a 10% discount becomes ₹314.10.',
 };
 
 class FactDeck {
