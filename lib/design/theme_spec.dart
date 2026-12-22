@@ -206,7 +206,9 @@ class PocketThemeStore {
   Future<void> load() async {
     try {
       final saved = await LedgerDatabase.instance.setting('theme.v1');
-      if (saved != null) active.value = PocketThemeSpec.fromJsonString(saved);
+      active.value = saved == null
+          ? PocketThemeSpec.presets.first
+          : PocketThemeSpec.fromJsonString(saved);
     } catch (_) {
       active.value = PocketThemeSpec.presets.first;
     }

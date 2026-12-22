@@ -14,6 +14,7 @@ class SplitsScreen extends StatefulWidget {
 
 class _SplitsScreenState extends State<SplitsScreen> {
   List<PersonRecord> _people = const [];
+  List<FriendGroup> _groups = const [];
   List<SplitBillRecord> _bills = const [];
   List<SettlementRecord> _settlements = const [];
   Map<String, int> _balances = const {};
@@ -29,12 +30,14 @@ class _SplitsScreenState extends State<SplitsScreen> {
   Future<void> _refresh() async {
     try {
       final people = await LedgerDatabase.instance.people();
+      final groups = await LedgerDatabase.instance.groups();
       final bills = await LedgerDatabase.instance.splitBills();
       final settlements = await LedgerDatabase.instance.settlementHistory();
       final balances = await LedgerDatabase.instance.friendBalances();
       if (!mounted) return;
       setState(() {
         _people = people;
+        _groups = groups;
         _bills = bills;
         _settlements = settlements;
         _balances = balances;
@@ -69,7 +72,15 @@ class _SplitsScreenState extends State<SplitsScreen> {
     }
   }
 
-  Future<void> _addBill() async {
+  Future<void> _manageGroup([FriendGroup? group]) async {
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _GroupDialog(people: _people, group: group),
+    );
+    if (changed == true) await _refresh();
+  }
+
+  Future<void> _addBill([FriendGroup? group]) async {
     if (_people.isEmpty) {
       await _addFriend();
       if (_people.isEmpty) return;
@@ -78,11 +89,11 @@ class _SplitsScreenState extends State<SplitsScreen> {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFFFFCFA),
+      backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => _SplitBillSheet(people: _people),
+      builder: (_) => _SplitBillSheet(people: _people, group: group),
     );
     if (saved == true) await _refresh();
   }
@@ -94,7 +105,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
       final saved = await showModalBottomSheet<bool>(
         context: context,
         isScrollControlled: true,
-        backgroundColor: const Color(0xFFFFFCFA),
+        backgroundColor: surface,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
@@ -119,7 +130,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFFFFCFA),
+      backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -400,6 +411,51 @@ class _SplitsScreenState extends State<SplitsScreen> {
                     ),
                   );
                 }),
+              if (_people.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Groups',
+                        style: TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _manageGroup(),
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('New group'),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Tap a group to split with everyone in it. Balances stay with friends.',
+                  style: TextStyle(color: muted),
+                ),
+                for (final group in _groups)
+                  Card(
+                    color: surface,
+                    elevation: 0,
+                    child: ListTile(
+                      onTap: () => _addBill(group),
+                      leading: Icon(Icons.groups_rounded, color: violet),
+                      title: Text(group.name),
+                      subtitle: Text(
+                        ['You', ...group.members.map(personName)].join(' · '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Edit group',
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () => _manageGroup(group),
+                      ),
+                    ),
+                  ),
+              ],
               const SizedBox(height: 23),
               const Text(
                 'Recent bills',
@@ -502,31 +558,33 @@ class _SplitsScreenState extends State<SplitsScreen> {
                   style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 12),
-                ..._settlements.map((settlement) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Material(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(20),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: lavender,
-                        child: const Icon(Icons.swap_horiz_rounded),
-                      ),
-                      title: Text(
-                        settlement.direction == 'received'
-                            ? '${personName(settlement.personId)} paid you'
-                            : 'You paid ${personName(settlement.personId)}',
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      subtitle: Text(formatPaise(settlement.amountPaise)),
-                      trailing: IconButton(
-                        tooltip: 'Remove settlement',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => _removeSettlement(settlement),
+                ..._settlements.map(
+                  (settlement) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(20),
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: lavender,
+                          child: const Icon(Icons.swap_horiz_rounded),
+                        ),
+                        title: Text(
+                          settlement.direction == 'received'
+                              ? '${personName(settlement.personId)} paid you'
+                              : 'You paid ${personName(settlement.personId)}',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        subtitle: Text(formatPaise(settlement.amountPaise)),
+                        trailing: IconButton(
+                          tooltip: 'Remove settlement',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => _removeSettlement(settlement),
+                        ),
                       ),
                     ),
                   ),
-                )),
+                ),
               ],
             ],
           ),
@@ -535,7 +593,7 @@ class _SplitsScreenState extends State<SplitsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addBill,
         backgroundColor: violet,
-        foregroundColor: Colors.white,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
         icon: const Icon(Icons.add_rounded),
         label: const Text(
           'New split',
@@ -611,8 +669,10 @@ class _SplitBillSheet extends StatefulWidget {
     required this.people,
     this.existing,
     this.existingShares,
+    this.group,
   });
   final List<PersonRecord> people;
+  final FriendGroup? group;
   final SplitBillRecord? existing;
   final Map<String, int>? existingShares;
   @override
@@ -635,7 +695,10 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
   void initState() {
     super.initState();
     final bill = widget.existing;
-    if (bill == null) return;
+    if (bill == null) {
+      _selected.addAll(widget.group?.members ?? const <String>[]);
+      return;
+    }
     _amount.text = _amountText(bill.totalPaise);
     _note.text = bill.note ?? '';
     _category = bill.categoryId;
@@ -645,7 +708,10 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
       ..addAll(shares.keys);
     _payer = bill.payerId;
     _method = bill.method;
-    _customMode = true;
+    final equal = equalShares(bill.totalPaise, _selected);
+    _customMode = shares.entries.any(
+      (entry) => equal[entry.key] != entry.value,
+    );
     for (final entry in shares.entries) {
       _custom[entry.key] = TextEditingController(
         text: _amountText(entry.value),
@@ -687,6 +753,7 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final total = parsePaise(_amount.text);
     if (total == null || _selected.length < 2) {
       setState(() => _error = 'Enter a bill and choose at least one friend.');
@@ -771,7 +838,9 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                widget.existing == null ? 'NEW SHARED BILL' : 'EDIT SHARED BILL',
+                widget.existing == null
+                    ? 'NEW SHARED BILL'
+                    : 'EDIT SHARED BILL',
                 style: TextStyle(
                   color: violet,
                   fontSize: 11,
@@ -949,7 +1018,11 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   child: Text(
-                    _saving ? 'Saving…' : widget.existing == null ? 'Save split' : 'Save changes',
+                    _saving
+                        ? 'Saving…'
+                        : widget.existing == null
+                        ? 'Save split'
+                        : 'Save changes',
                     style: const TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -990,6 +1063,7 @@ class _SettlementSheetState extends State<_SettlementSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final paise = parsePaise(_amount.text);
     if (paise == null || paise > widget.balance.abs()) {
       setState(
@@ -1086,5 +1160,133 @@ class _SettlementSheetState extends State<_SettlementSheet> {
         ],
       ),
     ),
+  );
+}
+
+class _GroupDialog extends StatefulWidget {
+  const _GroupDialog({required this.people, this.group});
+  final List<PersonRecord> people;
+  final FriendGroup? group;
+  @override
+  State<_GroupDialog> createState() => _GroupDialogState();
+}
+
+class _GroupDialogState extends State<_GroupDialog> {
+  late final _name = TextEditingController(text: widget.group?.name);
+  late final _members = {...?widget.group?.members};
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save({bool remove = false}) async {
+    if (_busy) return;
+    if (!remove && (_members.isEmpty || _name.text.trim().isEmpty)) {
+      setState(() => _error = 'Add a name and choose at least one friend.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      if (remove) {
+        await LedgerDatabase.instance.removeGroup(widget.group!.id);
+      } else {
+        await LedgerDatabase.instance.saveGroup(
+          _name.text,
+          _members.toList(),
+          id: widget.group?.id,
+        );
+      }
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = 'Could not save. Check that the group name is unique.';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.group == null ? 'New group' : 'Edit group'),
+    scrollable: true,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _name,
+          maxLength: 60,
+          decoration: const InputDecoration(
+            labelText: 'Group name',
+            hintText: 'Hostel room 203',
+          ),
+        ),
+        const Text('You’re included. Changes only affect future splits.'),
+        for (final person in widget.people)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(person.name),
+            value: _members.contains(person.id),
+            onChanged: _busy
+                ? null
+                : (yes) => setState(() {
+                    if (yes == true) {
+                      _members.add(person.id);
+                    } else {
+                      _members.remove(person.id);
+                    }
+                  }),
+          ),
+        if (_error != null)
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        if (widget.group != null)
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (dialog) => AlertDialog(
+                        title: const Text('Remove group?'),
+                        content: const Text(
+                          'Friends, bills and settlements will stay in your ledger.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialog, false),
+                            child: const Text('Keep'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialog, true),
+                            child: const Text('Remove'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed == true && mounted) await _save(remove: true);
+                  },
+            child: const Text('Remove group'),
+          ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: _busy ? null : () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _busy ? null : () => _save(),
+        child: const Text('Save group'),
+      ),
+    ],
   );
 }

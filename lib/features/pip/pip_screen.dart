@@ -6,10 +6,15 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../data/ledger_database.dart';
 import '../../design/theme_spec.dart';
+import '../../design/palette.dart';
 
 enum PipScene { study, pet, play, rest, income, bigPayment }
 
 enum PipPersonality { cozy, cheeky, focused }
+
+bool _still(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context) ||
+    PocketThemeStore.instance.active.value.motionScale == 0;
 
 class PipScreen extends StatefulWidget {
   const PipScreen({super.key, this.initialScene = PipScene.study});
@@ -33,7 +38,7 @@ class _PipScreenState extends State<PipScreen>
     _motion = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 5500),
-    )..repeat();
+    );
     _loadPersonality();
   }
 
@@ -74,7 +79,7 @@ class _PipScreenState extends State<PipScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (_still(context)) {
       _motion.stop();
     } else if (!_motion.isAnimating) {
       _motion.repeat();
@@ -91,20 +96,20 @@ class _PipScreenState extends State<PipScreen>
     HapticFeedback.selectionClick();
     setState(() => _scene = scene);
     _motion.reset();
-    if (!MediaQuery.disableAnimationsOf(context)) _motion.repeat();
+    if (!_still(context)) _motion.repeat();
   }
 
   @override
   Widget build(BuildContext context) {
-    const plum = Color(0xFF3D2B38);
-    const rose = Color(0xFFB65488);
+    final plum = ink;
+    final rose = violet;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final motionScale = PocketThemeStore.instance.active.value.motionScale;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF5EE),
+      backgroundColor: paper,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFF5EE),
+        backgroundColor: paper,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
@@ -120,7 +125,7 @@ class _PipScreenState extends State<PipScreen>
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            const Text(
+            Text(
               'YOUR LITTLE ROOMMATE',
               style: TextStyle(
                 color: rose,
@@ -130,7 +135,7 @@ class _PipScreenState extends State<PipScreen>
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'One little character,\nmany moods.',
               style: TextStyle(
                 color: plum,
@@ -147,18 +152,22 @@ class _PipScreenState extends State<PipScreen>
                 child: AspectRatio(
                   aspectRatio: 354 / 368,
                   child: RepaintBoundary(
+                    key: const ValueKey('pip-stage'),
                     child: AnimatedBuilder(
                       animation: _motion,
                       builder: (_, _) => FittedBox(
                         fit: BoxFit.fill,
-                        child: _PipStage(
-                          scene: _scene,
-                          personality: _personality,
-                          phase: reduceMotion || motionScale == 0
-                              ? .7
-                              : _motion.value,
-                          intensity: reduceMotion ? 0 : motionScale,
-                          onPet: () => _select(PipScene.pet),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(26),
+                          child: _PipStage(
+                            scene: _scene,
+                            personality: _personality,
+                            phase: reduceMotion || motionScale == 0
+                                ? .7
+                                : _motion.value,
+                            intensity: reduceMotion ? 0 : motionScale,
+                            onPet: () => _select(PipScene.pet),
+                          ),
                         ),
                       ),
                     ),
@@ -167,10 +176,10 @@ class _PipScreenState extends State<PipScreen>
               ),
             ),
             const SizedBox(height: 17),
-            const Text(
+            Text(
               'Tap an action to see Pip react',
               style: TextStyle(
-                color: Color(0xFF86737D),
+                color: muted,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -225,7 +234,7 @@ class _PipScreenState extends State<PipScreen>
             const SizedBox(height: 20),
             Text(
               _title(_scene),
-              style: const TextStyle(
+              style: TextStyle(
                 color: plum,
                 fontSize: 19,
                 fontWeight: FontWeight.w900,
@@ -234,14 +243,10 @@ class _PipScreenState extends State<PipScreen>
             const SizedBox(height: 5),
             Text(
               _description(_scene),
-              style: const TextStyle(
-                color: Color(0xFF86737D),
-                fontSize: 13,
-                height: 1.4,
-              ),
+              style: TextStyle(color: muted, fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'PIP’S PERSONALITY',
               style: TextStyle(
                 color: rose,
@@ -264,9 +269,9 @@ class _PipScreenState extends State<PipScreen>
                     }),
                     selected: _personality == personality,
                     onSelected: (_) => _selectPersonality(personality),
-                    selectedColor: const Color(0xFFF4D6E6),
-                    backgroundColor: const Color(0xFFFFFDF9),
-                    labelStyle: const TextStyle(
+                    selectedColor: lavender,
+                    backgroundColor: surface,
+                    labelStyle: TextStyle(
                       color: plum,
                       fontWeight: FontWeight.w800,
                       fontSize: 12,
@@ -278,10 +283,10 @@ class _PipScreenState extends State<PipScreen>
             Container(
               padding: const EdgeInsets.all(17),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFFDF9),
+                color: surface,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -293,7 +298,7 @@ class _PipScreenState extends State<PipScreen>
                       letterSpacing: 1.2,
                     ),
                   ),
-                  SizedBox(height: 5),
+                  const SizedBox(height: 5),
                   Text(
                     'The ₹ symbol was adopted in 2010.',
                     style: TextStyle(color: plum, fontSize: 12),
@@ -329,12 +334,12 @@ String _description(PipScene scene) => switch (scene) {
 String _pipLine(PipScene scene, PipPersonality personality) =>
     switch (personality) {
       PipPersonality.cozy => switch (scene) {
-        PipScene.study => 'Shhh… I’m studying! 📚',
+        PipScene.study => 'Shhh… I’m studying!',
         PipScene.pet => 'Okay… one more pet. ♡',
         PipScene.play => 'Five minute break? ✦',
         PipScene.rest => 'Zzz… just a little nap.',
-        PipScene.income => 'Wait—we got money?! ✨',
-        PipScene.bigPayment => 'Oh, that was a lot. Breathe. ♡',
+        PipScene.income => 'Wait, we got money?!',
+        PipScene.bigPayment => 'Oh, that was a lot. Breathe.',
       },
       PipPersonality.cheeky => switch (scene) {
         PipScene.study => 'Quiet! Genius at work. 📚',
@@ -369,12 +374,18 @@ class _SceneButton extends StatelessWidget {
       button: true,
       child: GestureDetector(
         onTap: () => onTap(scene),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 12),
+        child: AnimatedContainer(
+          duration: _still(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 190),
+          curve: Curves.easeOutCubic,
+          constraints: const BoxConstraints(minHeight: 48),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
           decoration: BoxDecoration(
-            color: active ? const Color(0xFFB65488) : const Color(0xFFFFFDF9),
+            color: active ? violet : surface,
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: const Color(0xFFDCADC6)),
+            border: Border.all(color: lavender),
             boxShadow: const [
               BoxShadow(color: Color(0x408D4570), offset: Offset(2, 4)),
             ],
@@ -383,7 +394,11 @@ class _SceneButton extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: active ? Colors.white : const Color(0xFFB65488),
+              color: active
+                  ? (violet.computeLuminance() > .18
+                        ? Colors.black
+                        : Colors.white)
+                  : ink,
               fontSize: 12,
               fontWeight: FontWeight.w900,
             ),
@@ -425,12 +440,23 @@ class _PipStage extends StatelessWidget {
     final incomeJump = income
         ? -36 * intensity * _motionBump(phase, .17, .32, .52)
         : 0.0;
-    final petSquish = intensity * _motionBump(phase, .10, .22, .32);
-    final petStretch = intensity * _motionBump(phase, .28, .37, .51);
-    final tumble = big && phase > .18 && phase < .46
-        ? math.sin((phase - .18) / .28 * math.pi) * 1.05 * intensity
+    final petSquish =
+        (pet || big || income ? intensity : 0.0) *
+        _motionBump(phase, .10, .22, .32);
+    final petStretch =
+        (pet || big || income ? intensity : 0.0) *
+        _motionBump(phase, .28, .37, .51);
+    final fall = big
+        ? intensity * (_ease(phase, .30, .53) - _ease(phase, .56, .79))
         : 0.0;
-    final bubble = study ? phase > .55 && phase < .88 : true;
+    final tumble =
+        fall * 1.59 -
+        (big ? .23 * intensity * _motionBump(phase, .22, .30, .38) : 0.0);
+    final entrance = intensity * (1 - _ease(phase, .12, .31));
+    final bubble = study ? phase > .55 && phase < .92 : true;
+    final reveal = study
+        ? _ease(phase, .55, .61) - _ease(phase, .86, .92)
+        : 1.0;
     final speech = _pipLine(scene, personality);
     return SizedBox(
       width: 354,
@@ -458,9 +484,24 @@ class _PipStage extends StatelessWidget {
               ),
             ),
           ),
+          Positioned(
+            left: study ? 90 : 120,
+            top: study ? 238 : 269,
+            child: Transform.scale(
+              scaleX: 1 + incomeJump / 90,
+              child: Container(
+                width: 103,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: const Color(0x20915A91),
+                  borderRadius: BorderRadius.circular(30),
+                ),
+              ),
+            ),
+          ),
           if (study) ...[
             Transform.translate(
-              offset: Offset(0, phase < .14 ? 30 * (1 - phase / .14) : 0),
+              offset: Offset(92 * entrance, -117 * entrance),
               child: const _Books(),
             ),
           ],
@@ -468,7 +509,7 @@ class _PipStage extends StatelessWidget {
             for (var i = 0; i < 5; i++)
               Positioned(
                 left: 40.0 + i * 60,
-                top: ((phase * 420 + i * 71) % 300) - 25,
+                top: ((phase * 360 + i * 71) % 360) - 25,
                 child: Transform.rotate(
                   angle: phase * 4 + i.toDouble(),
                   child: const Text(
@@ -537,9 +578,10 @@ class _PipStage extends StatelessWidget {
               ),
             ),
           Positioned(
-            left: 57,
+            left: (study ? 49.0 : 82.0) + fall * 40,
             top:
-                80 +
+                (study ? 97.0 : 128.0) +
+                fall * 68 +
                 rhythm * (rest ? 1.5 : 3) * intensity +
                 bounce +
                 incomeJump,
@@ -558,8 +600,14 @@ class _PipStage extends StatelessWidget {
           ),
           if (study)
             Transform.translate(
-              offset: Offset(0, phase < .11 ? 28 * (1 - phase / .11) : 0),
-              child: _Laptop(phase: phase),
+              offset: Offset(
+                -9,
+                13 +
+                    intensity *
+                        (150 * (1 - _ease(phase, .21, .38)) -
+                            10 * _motionBump(phase, .34, .38, .44)),
+              ),
+              child: IgnorePointer(child: _Laptop(phase: phase)),
             ),
           if (pet)
             for (var i = 0; i < 3; i++)
@@ -590,31 +638,34 @@ class _PipStage extends StatelessWidget {
             ),
           if (bubble)
             Positioned(
-              left: 184,
-              top: 41,
+              left: 157,
+              top: 28 + 12 * (1 - reveal),
               width: 170,
               height: 72,
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFDF9),
-                  borderRadius: BorderRadius.circular(17),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x179F5D8A),
-                      blurRadius: 12,
-                      offset: Offset(0, 5),
+              child: Opacity(
+                opacity: reveal.clamp(0.0, 1.0),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFDF9),
+                    borderRadius: BorderRadius.circular(17),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x179F5D8A),
+                        blurRadius: 12,
+                        offset: Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    speech,
+                    style: const TextStyle(
+                      color: Color(0xFF3D2B38),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      height: 1.15,
                     ),
-                  ],
-                ),
-                child: Text(
-                  speech,
-                  style: const TextStyle(
-                    color: Color(0xFF3D2B38),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    height: 1.15,
                   ),
                 ),
               ),
@@ -623,6 +674,11 @@ class _PipStage extends StatelessWidget {
       ),
     );
   }
+}
+
+double _ease(double t, double start, double end) {
+  final u = ((t - start) / (end - start)).clamp(0.0, 1.0);
+  return u * u * (3 - 2 * u);
 }
 
 double _motionBump(double t, double start, double peak, double end) {
@@ -640,13 +696,19 @@ class _PipRig extends StatelessWidget {
   Widget build(BuildContext context) {
     final study = scene == PipScene.study;
     final rest = scene == PipScene.rest;
-    final glance = study ? math.sin(phase * math.pi * 2) * 3 : 0.0;
-    final paws = study && phase > .22 && phase < .58
+    final roll = _ease(phase, .48, .68);
+    final glance = study ? 4 * math.sin(roll * 2 * math.pi) : 0.0;
+    final gazeY = study ? -5 * math.sin(roll * math.pi) : 0.0;
+    final hush = study ? _ease(phase, .59, .67) - _ease(phase, .78, .87) : 0.0;
+    final cheer = scene == PipScene.income
+        ? _motionBump(phase, .12, .32, .57)
+        : 0.0;
+    final paws = study && phase > .38 && phase < .59
         ? math.sin(phase * math.pi * 28) * 5
         : 0.0;
     final shh = study && phase > .61 && phase < .79;
     final happyEyes = scene == PipScene.pet && phase > .16 && phase < .72;
-    final blink = study && phase > .51 && phase < .54;
+    final blink = study && phase > .455 && phase < .48;
     final shocked = scene == PipScene.bigPayment && phase > .15 && phase < .65;
     return SizedBox(
       width: 180,
@@ -667,17 +729,26 @@ class _PipRig extends StatelessWidget {
                     ? .12 * _motionBump(phase, .12, .27, .51)
                     : 0),
           ),
-          _part('paw_left', 44, 99, 17.7, 21.8, dy: paws),
+          _part(
+            'paw_left',
+            44,
+            99,
+            17.7,
+            21.8,
+            dy: paws - 28 * cheer,
+            rotation: -cheer,
+          ),
           _part(
             'paw_right',
             118.3,
             99,
             17.7,
             21.8,
-            dy: shh ? -27 : -paws,
-            rotation: shh ? -.8 : 0,
+            dx: -31 * hush,
+            dy: -9 * hush - paws - 28 * cheer,
+            rotation: -.8 * hush + cheer,
           ),
-          _part('paw_line', 65.7, 107, 66, 12),
+          if (!shh && cheer == 0) _part('paw_line', 65.7, 107, 66, 12),
           _part('cheek', 54, 91, 16, 10),
           _part('cheek', 110, 91, 16, 10),
           if (rest || happyEyes || blink) ...[
@@ -706,25 +777,57 @@ class _PipRig extends StatelessWidget {
               ),
             ),
           ] else ...[
-            _part('eye_left', 68.7, 79.5, 8.6, shocked ? 15 : 11, dx: glance),
-            _part('eye_right', 102.7, 79.5, 8.6, shocked ? 15 : 11, dx: glance),
-            _part('highlight_left', 70.3, 81.8, 2.8, 2.8, dx: glance),
-            _part('highlight_right', 104.3, 81.8, 2.8, 2.8, dx: glance),
+            _part(
+              'eye_left',
+              68.7,
+              79.5,
+              8.6,
+              shocked ? 15 : 11,
+              dx: glance,
+              dy: gazeY,
+            ),
+            _part(
+              'eye_right',
+              102.7,
+              79.5,
+              8.6,
+              shocked ? 15 : 11,
+              dx: glance,
+              dy: gazeY,
+            ),
+            _part(
+              'highlight_left',
+              70.3,
+              81.8,
+              2.8,
+              2.8,
+              dx: glance,
+              dy: gazeY,
+            ),
+            _part(
+              'highlight_right',
+              104.3,
+              81.8,
+              2.8,
+              2.8,
+              dx: glance,
+              dy: gazeY,
+            ),
           ],
-          if (shh || shocked)
-            const Positioned(
-              left: 85,
-              top: 92,
-              child: Text(
-                'o',
-                style: TextStyle(
-                  color: Color(0xFF5F477D),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
+          if (shocked || (shh && hush < .7))
+            Positioned(
+              left: 86,
+              top: 95,
+              child: Container(
+                width: 8,
+                height: shocked ? 12 : 7,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF5F477D),
+                  borderRadius: BorderRadius.circular(6),
                 ),
               ),
             )
-          else
+          else if (!shh)
             _part('mouth', 83.9, 97, 13, 4),
         ],
       ),
@@ -793,3 +896,80 @@ Widget _part(
     ),
   ),
 );
+
+/// A short reaction on Today, followed by a quiet study pose.
+class PipPortrait extends StatefulWidget {
+  const PipPortrait({super.key, required this.scene, required this.onDone});
+  final PipScene scene;
+  final VoidCallback onDone;
+
+  @override
+  State<PipPortrait> createState() => _PipPortraitState();
+}
+
+class _PipPortraitState extends State<PipPortrait>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3200),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (_still(context) && widget.scene == PipScene.study) return;
+    _controller.forward().then((_) {
+      if (mounted &&
+          _controller.isCompleted &&
+          widget.scene != PipScene.study) {
+        widget.onDone();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strength = _still(context)
+        ? 0.0
+        : PocketThemeStore.instance.active.value.motionScale;
+    return RepaintBoundary(
+      child: SizedBox.square(
+        dimension: 76,
+        child: FittedBox(
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (_, _) {
+              final t = strength == 0 ? .4 : _controller.value;
+              final jump = widget.scene == PipScene.income;
+              final fall = widget.scene == PipScene.bigPayment;
+              final beat = strength * _motionBump(t, .11, .32, .58);
+              return Transform.translate(
+                offset: Offset(0, jump ? -24 * beat : 0),
+                child: Transform.rotate(
+                  angle: fall
+                      ? 1.45 *
+                            strength *
+                            (_ease(t, .22, .45) - _ease(t, .56, .82))
+                      : 0,
+                  child: Transform.scale(
+                    scale: 1.28 + .1 * beat,
+                    child: _PipRig(phase: t, scene: widget.scene),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}

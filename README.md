@@ -22,13 +22,19 @@ The initial project was generated with Flutter 3.50.3. Android and iOS folders a
 ## Data rules
 
 - All records are local in SQLite. Amounts are integer paise, never floating point.
-- Expenses and reflections have separate linked rows. Splits will reference their source transaction and use exact paise shares.
+- Expenses and reflections have separate linked rows. Splits reference their source transaction and use exact paise shares.
 - The app does not ask for banking credentials, read SMS, or collect other apps' notifications.
 - Theme JSON and ledger backup files are imported/exported only by explicit user action. Optional sync will also require explicit action when implemented.
 
+## Everyday use
+
+- On Today, tap Pip to visit the studio. The daily allowance divides your remaining monthly budget by the days left, including today.
+- Open **All activity** to search notes, categories, payment methods and reason tags. Filter by income, expenses, splits or regret. Use the entry menu to correct income or rate a purchase.
+- Under **Splits**, add friends, create a group and tap it to start a shared bill. Groups are reusable lists. Editing or removing one keeps existing bills and per-friend balances intact.
+
 ## Backups
 
-Tap **Back up your data** on Today to save or restore a JSON file. The file includes transactions, reflections, split balances, budgets, friends, and settings. Restore shows a count preview and replaces the current local data only after confirmation. Import runs inside a SQLite transaction, so a failed validation or constraint check keeps the existing database. Backups are plain JSON and **not encrypted**; store them privately. The 20 MB limit and current format version are development constraints that may change before public release.
+Tap **Back up your data** on Today to save or restore a JSON file. The file includes transactions, reflections, split balances, budgets, friends, groups, and settings. Restore shows a count preview and replaces the current local data only after confirmation. Import runs inside a SQLite transaction, so a failed validation or constraint check keeps the existing database. Backups are plain JSON and **not encrypted**; store them privately. This build exports version 2 backups up to 20 MB and accepts version 1 backups. Restoring a version 1 backup replaces the ledger with one that has no saved groups. Older builds cannot import version 2.
 
 ## Student Perks
 
@@ -61,7 +67,7 @@ Theme Studio includes four original presets, controls for font size, corner radi
 
 ## Roadmap
 
-1. Add group organization and a fuller activity view.
+1. Test saved groups and activity search with large ledgers on physical devices.
 2. Expand insights, theme tokens, Pip personalities and motion controls.
 3. Add sourced offline facts, verified student deals, CSV import, backup and restore.
 4. Test accessibility, performance, migrations, and release builds on real Android and iOS devices.

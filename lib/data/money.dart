@@ -1,6 +1,13 @@
 /// Money is stored as integer paise. This parser avoids floating point rounding.
 int? parsePaise(String input) {
-  final value = input.trim().replaceAll(',', '');
+  final raw = input.trim();
+  if (raw.contains(',') &&
+      !RegExp(
+        r'^(?:[0-9]{1,2}(?:,[0-9]{2})*|[0-9]{1,3}(?:,[0-9]{3})*),[0-9]{3}(?:[.][0-9]{1,2})?$',
+      ).hasMatch(raw)) {
+    return null;
+  }
+  final value = raw.replaceAll(',', '');
   final match = RegExp(r'^(\d{1,9})(?:\.(\d{1,2}))?$').firstMatch(value);
   if (match == null) return null;
   final rupees = int.parse(match.group(1)!);

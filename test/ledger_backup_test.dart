@@ -64,4 +64,45 @@ void main() {
     );
     expect((await ledger.expenses()).single.amountPaise, 12345);
   });
+
+  test('group edits, removal and restore preserve original bills', () async {
+    final db = LedgerDatabase.instance;
+    final a = await db.addPerson('Ana');
+    final b = await db.addPerson('Dev');
+    final id = await db.saveGroup('Room 203', [a.id, b.id]);
+    final bill = await db.addSplitBill(
+      totalPaise: 101,
+      categoryId: 'food',
+      method: 'Cash',
+      payerId: 'self',
+      shares: {'self': 34, a.id: 34, b.id: 33},
+    );
+    final snapshot = await LedgerBackup.exportJson();
+    await db.saveGroup('Room 204', [a.id], id: id);
+    await expectLater(
+      db.saveGroup('Broken', ['missing'], id: id),
+      throwsException,
+    );
+    expect((await db.groups()).single.name, 'Room 204');
+    expect((await db.groups()).single.members, [a.id]);
+    await db.removeGroup(id);
+    expect(await db.groups(), isEmpty);
+    expect((await db.splitShares(bill))[b.id], 33);
+    await LedgerBackup.restoreJson(snapshot);
+    expect((await db.groups()).single.members, [a.id, b.id]);
+    final bad = jsonDecode(snapshot) as Map<String, dynamic>;
+    bad['tables']['split_shares'][0]['amount_paise'] = 50;
+    await expectLater(
+      LedgerBackup.restoreJson(jsonEncode(bad)),
+      throwsFormatException,
+    );
+    expect((await db.friendBalances())[a.id], 34);
+    final old = jsonDecode(snapshot) as Map<String, dynamic>;
+    old['version'] = 1;
+    old['tables'].remove('friend_groups');
+    old['tables'].remove('group_members');
+    await LedgerBackup.restoreJson(jsonEncode(old));
+    expect(await db.groups(), isEmpty);
+    expect((await db.friendBalances())[b.id], 33);
+  });
 }

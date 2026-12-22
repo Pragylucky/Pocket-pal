@@ -21,11 +21,13 @@ class LedgerBackup {
 
   static const maxBytes = 20 * 1024 * 1024;
   static const _format = 'pocket-pal-ledger';
-  static const _version = 1;
+  static const _version = 2;
   static const _tables = [
     'accounts',
     'categories',
     'people',
+    'friend_groups',
+    'group_members',
     'transactions',
     'reflections',
     'split_bills',
@@ -37,6 +39,8 @@ class LedgerBackup {
   static const _columns = <String, Set<String>>{
     'accounts': {'id', 'name', 'kind', 'created_at'},
     'categories': {'id', 'name', 'sort_order'},
+    'friend_groups': {'id', 'name'},
+    'group_members': {'group_id', 'person_id'},
     'people': {'id', 'name', 'created_at'},
     'transactions': {
       'id',
@@ -138,11 +142,19 @@ class LedgerBackup {
     final data = jsonDecode(source);
     if (data is! Map<String, dynamic> ||
         data['format'] != _format ||
-        data['version'] != _version ||
+        !{1, _version}.contains(data['version']) ||
         data['tables'] is! Map<String, dynamic>) {
       throw const FormatException('Not a supported Pocket Pal backup.');
     }
     final rawTables = data['tables'] as Map<String, dynamic>;
+    if (data['version'] == 1) {
+      if (rawTables.containsKey('friend_groups') ||
+          rawTables.containsKey('group_members')) {
+        throw const FormatException('Unexpected group data in version 1.');
+      }
+      rawTables['friend_groups'] = [];
+      rawTables['group_members'] = [];
+    }
     if (rawTables.keys.toSet().difference(_tables.toSet()).isNotEmpty ||
         _tables.toSet().difference(rawTables.keys.toSet()).isNotEmpty) {
       throw const FormatException('Backup tables are incomplete.');
@@ -162,6 +174,34 @@ class LedgerBackup {
           else
             throw const FormatException('Invalid backup row.'),
       ];
+    }
+    final people = parsed['people']!.map((row) => row['id']).toSet();
+    final accounts = parsed['accounts']!.map((row) => row['id']).toSet();
+    if (!people.contains('self') ||
+        !accounts.containsAll(['local', 'external'])) {
+      throw const FormatException('Missing default ledger records.');
+    }
+    final expenses = {
+      for (final row in parsed['transactions']!)
+        if (row['kind'] == 'expense') row['id']: row['amount_paise'],
+    };
+    final shares = <Object?, Map<Object?, int>>{};
+    for (final row in parsed['split_shares']!) {
+      final value = row['amount_paise'];
+      if (value is! int || value < 0) {
+        throw const FormatException('Invalid share.');
+      }
+      (shares[row['bill_id']] ??= {})[row['person_id']] = value;
+    }
+    for (final bill in parsed['split_bills']!) {
+      final parts = shares[bill['id']];
+      if (parts == null ||
+          !parts.containsKey('self') ||
+          !parts.containsKey(bill['paid_by_person_id'] ?? 'self') ||
+          parts.values.fold<int>(0, (sum, v) => sum + v) !=
+              expenses[bill['transaction_id']]) {
+        throw const FormatException('Shared bill amounts do not match.');
+      }
     }
     return parsed;
   }

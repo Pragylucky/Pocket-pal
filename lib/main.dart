@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -11,6 +13,8 @@ import 'features/pip/pip_screen.dart';
 import 'features/perks/perks_screen.dart';
 import 'features/splits/splits_screen.dart';
 import 'features/themes/theme_studio_screen.dart';
+
+part 'features/activity/activity_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,16 +43,43 @@ class _PocketPalAppState extends State<PocketPalApp> {
         useMaterial3: true,
         brightness: spec.isDark ? Brightness.dark : Brightness.light,
         scaffoldBackgroundColor: spec.background,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: spec.accent,
-          brightness: spec.isDark ? Brightness.dark : Brightness.light,
-          surface: spec.surface,
-        ).copyWith(primary: spec.accent, onSurface: spec.ink),
+        colorScheme:
+            ColorScheme.fromSeed(
+              seedColor: spec.accent,
+              brightness: spec.isDark ? Brightness.dark : Brightness.light,
+              surface: spec.surface,
+            ).copyWith(
+              primary: spec.accent,
+              onSurface: spec.ink,
+              onPrimary: spec.accent.computeLuminance() > .18
+                  ? Colors.black
+                  : Colors.white,
+            ),
       );
       return MaterialApp(
         title: 'Pocket Pal',
         debugShowCheckedModeBanner: false,
         theme: base.copyWith(
+          visualDensity: VisualDensity(vertical: (spec.spacingDensity - 1) * 6),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(spec.cornerRadius * .7),
+              ),
+            ),
+          ),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(spec.cornerRadius * .7),
+              ),
+            ),
+          ),
+          floatingActionButtonTheme: FloatingActionButtonThemeData(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(spec.cornerRadius),
+            ),
+          ),
           textTheme: base.textTheme.apply(fontSizeFactor: spec.fontScale),
         ),
         home: const TodayScreen(),
@@ -70,12 +101,29 @@ class _TodayScreenState extends State<TodayScreen> {
   int? _monthlyBudget;
   bool _loading = true;
   String? _error;
+  int _reaction = 0;
   PipScene _pipScene = PipScene.study;
 
   @override
   void initState() {
     super.initState();
     _refresh();
+  }
+
+  PocketThemeSpec get spec => PocketThemeStore.instance.active.value;
+  Duration _duration(int ms) => MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : Duration(milliseconds: (ms * spec.motionScale).round());
+
+  String _budgetMessage() {
+    final budget = _monthlyBudget;
+    if (budget == null) return 'Set a budget to see your daily allowance.';
+    final left = budget - _monthSpent;
+    if (left < 0) return '${formatPaise(-left)} over your monthly plan';
+    if (left == 0) return 'You’ve reached this month’s budget.';
+    final today = DateTime.now();
+    final days = DateTime(today.year, today.month + 1, 0).day - today.day + 1;
+    return '${formatPaise(left ~/ days)} a day for ${days == 1 ? "today" : "the next $days days"}';
   }
 
   Future<void> _refresh() async {
@@ -112,7 +160,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final id = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFFFFCFA),
+      backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -126,12 +174,15 @@ class _TodayScreenState extends State<TodayScreen> {
     if (_expenses.any(
       (expense) => expense.id == id && expense.displayedPaise >= 100000,
     )) {
-      setState(() => _pipScene = PipScene.bigPayment);
+      setState(() {
+        _reaction++;
+        _pipScene = PipScene.bigPayment;
+      });
     }
     HapticFeedback.lightImpact();
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFFFFFCFA),
+      backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -175,7 +226,9 @@ class _TodayScreenState extends State<TodayScreen> {
       context,
       MaterialPageRoute(builder: (_) => const BackupScreen()),
     );
-    if (restored == true) await _refresh();
+    if (restored == true) {
+      await _refresh();
+    }
   }
 
   Future<void> _openPerks() async {
@@ -189,7 +242,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFFFFCFA),
+      backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -197,7 +250,12 @@ class _TodayScreenState extends State<TodayScreen> {
     );
     if (saved == true) {
       await _refresh();
-      if (mounted) setState(() => _pipScene = PipScene.income);
+      if (mounted) {
+        setState(() {
+          _reaction++;
+          _pipScene = PipScene.income;
+        });
+      }
     }
   }
 
@@ -205,7 +263,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFFFFCFA),
+      backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -220,7 +278,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final changed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFFFFCFA),
+      backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -234,7 +292,7 @@ class _TodayScreenState extends State<TodayScreen> {
   Future<void> _reflectOnExpense(ExpenseRecord expense) async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFFFFFCFA),
+      backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -279,15 +337,20 @@ class _TodayScreenState extends State<TodayScreen> {
               children: [
                 Text('✦', style: TextStyle(fontSize: 27, color: violet)),
                 const SizedBox(width: 7),
-                const Text(
-                  'pocket pal',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -1.2,
+                const Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'pocket pal',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -1.2,
+                      ),
+                    ),
                   ),
                 ),
-                const Spacer(),
                 IconButton(
                   onPressed: _openInsights,
                   tooltip: 'Insights',
@@ -305,33 +368,62 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 39),
-            Text(
-              'YOUR MONEY, YOUR MOOD',
-              style: TextStyle(
-                color: violet,
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 2,
+            SizedBox(height: 16 * spec.spacingDensity),
+            InkWell(
+              onTap: _openPip,
+              borderRadius: BorderRadius.circular(spec.cornerRadius),
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8 * spec.spacingDensity,
+                ),
+                decoration: BoxDecoration(
+                  color: lavender,
+                  borderRadius: BorderRadius.circular(spec.cornerRadius),
+                ),
+                child: Row(
+                  children: [
+                    PipPortrait(
+                      key: ValueKey((_reaction, _pipScene)),
+                      scene: _pipScene,
+                      onDone: () {
+                        if (mounted) setState(() => _pipScene = PipScene.study);
+                      },
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _pipScene == PipScene.income
+                                ? 'Pip is celebrating ✨'
+                                : _pipScene == PipScene.bigPayment
+                                ? 'Pip saw that big bill 🧾'
+                                : 'Pip is studying 📚',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          Text(
+                            'Tap to visit Pip',
+                            style: TextStyle(color: muted, fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.arrow_forward_rounded, color: violet),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Make room for\nwhat matters.',
-              style: TextStyle(
-                color: ink,
-                fontSize: 43,
-                height: 1.02,
-                letterSpacing: -2.4,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 28),
+            SizedBox(height: 14 * spec.spacingDensity),
             Container(
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(22 * spec.spacingDensity),
               decoration: BoxDecoration(
                 color: heroCard,
-                borderRadius: BorderRadius.circular(30),
+                borderRadius: BorderRadius.circular(spec.cornerRadius),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -347,7 +439,7 @@ class _TodayScreenState extends State<TodayScreen> {
                   ),
                   const SizedBox(height: 13),
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 260),
+                    duration: _duration(260),
                     child: Text(
                       _loading ? '…' : formatPaise(_monthSpent),
                       key: ValueKey(_monthSpent),
@@ -360,9 +452,33 @@ class _TodayScreenState extends State<TodayScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'A clear view, without the guilt trip.',
-                    style: TextStyle(color: Color(0xFFE2D8EE), fontSize: 14),
+                  if (_monthlyBudget != null) ...[
+                    const SizedBox(height: 8),
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(
+                        end: (_monthSpent / _monthlyBudget!).clamp(0.0, 1.0),
+                      ),
+                      duration: _duration(420),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, progress, _) => LinearProgressIndicator(
+                        value: progress,
+                        semanticsLabel: 'Monthly budget used',
+                        backgroundColor: Colors.white24,
+                        color: _monthSpent > _monthlyBudget!
+                            ? const Color(0xFFFFAB98)
+                            : const Color(0xFF99E5CE),
+                        minHeight: 7,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  Text(
+                    _budgetMessage(),
+                    style: const TextStyle(
+                      color: Color(0xFFE2D8EE),
+                      fontSize: 14,
+                    ),
                   ),
                   const SizedBox(height: 20),
                   const Divider(color: Color(0xFF635873)),
@@ -448,54 +564,6 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            InkWell(
-              onTap: _openPip,
-              borderRadius: BorderRadius.circular(23),
-              child: Container(
-                padding: const EdgeInsets.all(17),
-                decoration: BoxDecoration(
-                  color: lavender,
-                  borderRadius: BorderRadius.circular(23),
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      '✦',
-                      style: TextStyle(
-                        color: violet,
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(width: 15),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _pipScene == PipScene.income
-                                ? 'Pip is celebrating ✨'
-                                : _pipScene == PipScene.bigPayment
-                                ? 'Pip saw that big bill 🧾'
-                                : 'Pip is studying 📚',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          Text(
-                            'Tap to visit, pet, and play.',
-                            style: TextStyle(color: muted, fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.arrow_forward_rounded, color: violet),
-                  ],
-                ),
-              ),
-            ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: _openPerks,
@@ -521,9 +589,17 @@ class _TodayScreenState extends State<TodayScreen> {
                     ),
                   ),
                 ),
-                Text(
-                  '${_expenses.length} entries',
-                  style: TextStyle(color: muted, fontSize: 13),
+                TextButton(
+                  onPressed: () async {
+                    await Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const _ActivityScreen(),
+                      ),
+                    );
+                    if (mounted) await _refresh();
+                  },
+                  child: const Text('All activity'),
                 ),
               ],
             ),
@@ -573,7 +649,7 @@ class _TodayScreenState extends State<TodayScreen> {
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _add,
       backgroundColor: violet,
-      foregroundColor: Colors.white,
+      foregroundColor: Theme.of(context).colorScheme.onPrimary,
       icon: const Icon(Icons.add_rounded),
       label: const Text(
         'Add expense',
@@ -732,6 +808,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final paise = parsePaise(_amount.text);
     if (paise == null) {
       setState(
@@ -915,7 +992,8 @@ class BudgetSheet extends StatelessWidget {
 enum _AmountKind { income, budget }
 
 class _AmountSheet extends StatefulWidget {
-  const _AmountSheet({required this.kind, this.currentPaise});
+  const _AmountSheet({required this.kind, this.currentPaise, this.income});
+  final ActivityEntry? income;
   final _AmountKind kind;
   final int? currentPaise;
   @override
@@ -932,6 +1010,10 @@ class _AmountSheetState extends State<_AmountSheet> {
   @override
   void initState() {
     super.initState();
+    if (widget.income case final entry?) {
+      _note.text = entry.note ?? '';
+      _method = entry.method;
+    }
     if (widget.currentPaise case final paise?) {
       final rupees = paise ~/ 100;
       final remainder = paise % 100;
@@ -949,6 +1031,7 @@ class _AmountSheetState extends State<_AmountSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final paise = parsePaise(_amount.text);
     if (paise == null) {
       setState(() => _error = 'Enter a positive amount in rupees.');
@@ -961,6 +1044,13 @@ class _AmountSheetState extends State<_AmountSheet> {
     try {
       if (widget.kind == _AmountKind.budget) {
         await LedgerDatabase.instance.setMonthlyBudget(DateTime.now(), paise);
+      } else if (widget.income case final entry?) {
+        await LedgerDatabase.instance.updateIncome(
+          entry.id,
+          paise,
+          _method,
+          _note.text,
+        );
       } else {
         await LedgerDatabase.instance.addIncome(
           amountPaise: paise,
@@ -1007,7 +1097,11 @@ class _AmountSheetState extends State<_AmountSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              isBudget ? 'Set your budget' : 'What came in?',
+              isBudget
+                  ? 'Set your budget'
+                  : widget.income == null
+                  ? 'What came in?'
+                  : 'Edit income',
               style: const TextStyle(
                 fontSize: 31,
                 fontWeight: FontWeight.w900,

@@ -107,6 +107,22 @@ Future<void> _seedStudentDeals(Database db) async {
   }
 }
 
+class ActivityEntry {
+  ActivityEntry.fromRow(Map<String, Object?> row)
+    : id = row['id'] as String,
+      expense = row['kind'] == 'expense' ? ExpenseRecord.fromRow(row) : null,
+      amount = (row['own_share_paise'] ?? row['amount_paise']) as int,
+      note = row['note'] as String?,
+      method = row['payment_method'] as String,
+      date = DateTime.parse(row['occurred_at'] as String).toLocal();
+  final String id;
+  final ExpenseRecord? expense;
+  final int amount;
+  final String? note;
+  final String method;
+  final DateTime date;
+}
+
 class ExpenseRecord {
   const ExpenseRecord({
     required this.id,
@@ -145,6 +161,29 @@ class ExpenseRecord {
     splitBillId: row['split_bill_id'] as String?,
     ownSharePaise: row['own_share_paise'] as int?,
   );
+}
+
+class FriendGroup {
+  const FriendGroup(this.id, this.name, this.members);
+  final String id;
+  final String name;
+  final List<String> members;
+}
+
+Future<void> _createGroups(Database db) async {
+  await db.execute('''
+    CREATE TABLE friend_groups (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE
+      CHECK(length(trim(name)) BETWEEN 1 AND 60)
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE group_members (
+      group_id TEXT NOT NULL REFERENCES friend_groups(id) ON DELETE CASCADE,
+      person_id TEXT NOT NULL REFERENCES people(id) CHECK(person_id != 'self'),
+      PRIMARY KEY(group_id, person_id)
+    )
+  ''');
 }
 
 class PersonRecord {
@@ -250,7 +289,7 @@ class LedgerDatabase {
     final location = path.join(await getDatabasesPath(), 'pocket_pal.db');
     _database = await openDatabase(
       location,
-      version: 6,
+      version: 7,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onUpgrade: (db, oldVersion, _) async {
         if (oldVersion < 2) {
@@ -302,6 +341,7 @@ class LedgerDatabase {
           );
           await _seedStudentDeals(db);
         }
+        if (oldVersion < 7) await _createGroups(db);
       },
       onCreate: (db, _) async {
         final batch = db.batch();
@@ -423,6 +463,7 @@ class LedgerDatabase {
           });
         }
         await _seedStudentDeals(db);
+        await _createGroups(db);
       },
     );
     return _database!;
@@ -516,6 +557,71 @@ class LedgerDatabase {
       'updated_at': now,
     });
     return id;
+  }
+
+  Future<List<FriendGroup>> groups() async {
+    final rows = await (await database).rawQuery('''
+      SELECT g.id, g.name, m.person_id FROM friend_groups g
+      JOIN group_members m ON m.group_id = g.id
+      ORDER BY g.name COLLATE NOCASE, m.rowid
+    ''');
+    final groups = <String, FriendGroup>{};
+    for (final row in rows) {
+      final id = row['id'] as String;
+      groups
+          .putIfAbsent(id, () => FriendGroup(id, row['name'] as String, []))
+          .members
+          .add(row['person_id'] as String);
+    }
+    return groups.values.toList();
+  }
+
+  Future<String> saveGroup(
+    String name,
+    List<String> members, {
+    String? id,
+  }) async {
+    final label = name.trim();
+    final people = members.toSet();
+    if (label.isEmpty ||
+        label.length > 60 ||
+        people.isEmpty ||
+        people.contains('self')) {
+      throw ArgumentError('Choose a group name and at least one friend.');
+    }
+    final key = id ?? _uuid.v4();
+    await (await database).transaction((txn) async {
+      if (id == null) {
+        await txn.insert('friend_groups', {'id': key, 'name': label});
+      } else {
+        final count = await txn.update(
+          'friend_groups',
+          {'name': label},
+          where: 'id = ?',
+          whereArgs: [key],
+        );
+        if (count != 1) throw StateError('Group no longer exists.');
+        await txn.delete(
+          'group_members',
+          where: 'group_id = ?',
+          whereArgs: [key],
+        );
+      }
+      final batch = txn.batch();
+      for (final member in people) {
+        batch.insert('group_members', {'group_id': key, 'person_id': member});
+      }
+      await batch.commit(noResult: true);
+    });
+    return key;
+  }
+
+  Future<void> removeGroup(String id) async {
+    await (await database).delete(
+      'friend_groups',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
   Future<PersonRecord> addPerson(String name) async {
@@ -672,15 +778,19 @@ class LedgerDatabase {
     }
     final db = await database;
     await db.transaction((txn) async {
-      final bills = await txn.rawQuery('''
+      final bills = await txn.rawQuery(
+        '''
         SELECT b.transaction_id FROM split_bills b
         JOIN transactions t ON t.id = b.transaction_id
         WHERE b.id = ? AND t.deleted_at IS NULL
-      ''', [billId]);
+      ''',
+        [billId],
+      );
       if (bills.isEmpty) throw StateError('Split bill not found');
-      final known = (await txn.query('people', columns: ['id']))
-          .map((row) => row['id'] as String)
-          .toSet();
+      final known = (await txn.query(
+        'people',
+        columns: ['id'],
+      )).map((row) => row['id'] as String).toSet();
       if (shares.keys.any((id) => !known.contains(id))) {
         throw ArgumentError('A split participant was not found');
       }
@@ -705,7 +815,11 @@ class LedgerDatabase {
         where: 'id = ?',
         whereArgs: [billId],
       );
-      await txn.delete('split_shares', where: 'bill_id = ?', whereArgs: [billId]);
+      await txn.delete(
+        'split_shares',
+        where: 'bill_id = ?',
+        whereArgs: [billId],
+      );
       final batch = txn.batch();
       for (final entry in shares.entries) {
         batch.insert('split_shares', {
@@ -786,13 +900,17 @@ class LedgerDatabase {
       'settlements',
       orderBy: 'occurred_at DESC, rowid DESC',
     );
-    return rows.map((row) => SettlementRecord(
-      id: row['id'] as String,
-      personId: row['person_id'] as String,
-      amountPaise: row['amount_paise'] as int,
-      direction: row['direction'] as String,
-      occurredAt: DateTime.parse(row['occurred_at'] as String).toLocal(),
-    )).toList();
+    return rows
+        .map(
+          (row) => SettlementRecord(
+            id: row['id'] as String,
+            personId: row['person_id'] as String,
+            amountPaise: row['amount_paise'] as int,
+            direction: row['direction'] as String,
+            occurredAt: DateTime.parse(row['occurred_at'] as String).toLocal(),
+          ),
+        )
+        .toList();
   }
 
   Future<void> deleteSettlement(String id) async {
@@ -898,6 +1016,67 @@ class LedgerDatabase {
       'reason_tag': reasonTag,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> updateIncome(
+    String id,
+    int amount,
+    String method,
+    String note,
+  ) async {
+    if (amount <= 0 || !{'UPI', 'Card', 'Cash', 'Other'}.contains(method)) {
+      throw ArgumentError('Invalid income');
+    }
+    final count = await (await database).update(
+      'transactions',
+      {
+        'amount_paise': amount,
+        'payment_method': method,
+        'note': note.trim().isEmpty ? null : note.trim(),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      where: "id = ? AND kind = 'income' AND deleted_at IS NULL",
+      whereArgs: [id],
+    );
+    if (count != 1) throw StateError('Income not found');
+  }
+
+  Future<void> setIncomeDeleted(String id, bool deleted) async {
+    final now = DateTime.now().toUtc().toIso8601String();
+    final count = await (await database).update(
+      'transactions',
+      {'deleted_at': deleted ? now : null, 'updated_at': now},
+      where: "id = ? AND kind = 'income'",
+      whereArgs: [id],
+    );
+    if (count != 1) throw StateError('Income not found');
+  }
+
+  Future<List<ActivityEntry>> activity({
+    String search = '',
+    String filter = 'all',
+    int offset = 0,
+    int limit = 50,
+  }) async {
+    final rows = await (await database).rawQuery(
+      '''
+      SELECT t.*, c.name AS category_name, r.rating, r.reason_tag, b.id AS split_bill_id,
+             s.amount_paise AS own_share_paise
+      FROM transactions t
+      LEFT JOIN categories c ON c.id = t.category_id
+      LEFT JOIN reflections r ON r.transaction_id = t.id
+      LEFT JOIN split_bills b ON b.transaction_id = t.id
+      LEFT JOIN split_shares s ON s.bill_id = b.id AND s.person_id = 'self'
+      WHERE t.deleted_at IS NULL AND t.kind IN ('expense','income')
+      AND (? = 'all' OR t.kind = ? OR (? = 'split' AND b.id IS NOT NULL)
+        OR (? = 'regret' AND r.rating = 'regret'))
+      AND instr(lower(coalesce(t.note,'') || ' ' || coalesce(c.name,'') || ' ' ||
+        t.payment_method || ' ' || coalesce(r.reason_tag,'')),lower(?)) > 0
+      ORDER BY t.occurred_at DESC, t.id DESC LIMIT ? OFFSET ?
+    ''',
+      [filter, filter, filter, filter, search.trim(), limit, offset],
+    );
+    return rows.map(ActivityEntry.fromRow).toList();
   }
 
   Future<List<ExpenseRecord>> expenses({int limit = 100}) async {

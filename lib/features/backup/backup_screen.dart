@@ -144,7 +144,7 @@ class _BackupScreenState extends State<BackupScreen> {
             ),
           const SizedBox(height: 26),
           const Text(
-            'A backup contains your spending, income, friends, splits, ratings, budgets, and settings. It is a plain JSON file without encryption. Store it somewhere private; importing a backup replaces the data on this device.',
+            'A backup contains your spending, income, friends, groups, splits, ratings, budgets, and settings. It is a plain JSON file without encryption. Store it somewhere private; importing a backup replaces the data on this device.',
             style: TextStyle(fontSize: 13, height: 1.5),
           ),
         ],

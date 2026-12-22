@@ -134,56 +134,61 @@ void main() {
     expect((await ledger.friendBalances())[friend.id], -4500);
   });
 
-  test('editing a split updates shares, payer, and monthly spending together', () async {
-    final ledger = LedgerDatabase.instance;
-    final month = DateTime.now();
-    final before = await ledger.monthSpent(month);
-    final first = await ledger.addPerson('Mira');
-    final second = await ledger.addPerson('Kabir');
-    final billId = await ledger.addSplitBill(
-      totalPaise: 9000,
-      categoryId: 'food',
-      method: 'Cash',
-      payerId: 'self',
-      shares: {'self': 3000, first.id: 3000, second.id: 3000},
-      note: 'Old bill',
-    );
-    expect(await ledger.monthSpent(month), before + 3000);
-
-    await ledger.updateSplitBill(
-      billId: billId,
-      totalPaise: 12001,
-      categoryId: 'travel',
-      method: 'UPI',
-      payerId: first.id,
-      shares: {'self': 5001, first.id: 7000},
-      note: 'Revised cab',
-    );
-    final updated = (await ledger.splitBills()).firstWhere((b) => b.id == billId);
-    expect(updated.totalPaise, 12001);
-    expect(updated.ownSharePaise, 5001);
-    expect(updated.categoryId, 'travel');
-    expect(updated.method, 'UPI');
-    expect(updated.payerId, first.id);
-    expect(updated.note, 'Revised cab');
-    expect(await ledger.splitShares(billId), {'self': 5001, first.id: 7000});
-    expect(await ledger.monthSpent(month), before + 5001);
-    expect((await ledger.friendBalances())[first.id], -5001);
-    expect((await ledger.friendBalances())[second.id] ?? 0, 0);
-
-    await expectLater(
-      ledger.updateSplitBill(
-        billId: billId,
-        totalPaise: 10000,
+  test(
+    'editing a split updates shares, payer, and monthly spending together',
+    () async {
+      final ledger = LedgerDatabase.instance;
+      final month = DateTime.now();
+      final before = await ledger.monthSpent(month);
+      final first = await ledger.addPerson('Mira');
+      final second = await ledger.addPerson('Kabir');
+      final billId = await ledger.addSplitBill(
+        totalPaise: 9000,
         categoryId: 'food',
         method: 'Cash',
         payerId: 'self',
-        shares: {'self': 5000, second.id: 4000},
-      ),
-      throwsArgumentError,
-    );
-    expect(await ledger.splitShares(billId), {'self': 5001, first.id: 7000});
-  });
+        shares: {'self': 3000, first.id: 3000, second.id: 3000},
+        note: 'Old bill',
+      );
+      expect(await ledger.monthSpent(month), before + 3000);
+
+      await ledger.updateSplitBill(
+        billId: billId,
+        totalPaise: 12001,
+        categoryId: 'travel',
+        method: 'UPI',
+        payerId: first.id,
+        shares: {'self': 5001, first.id: 7000},
+        note: 'Revised cab',
+      );
+      final updated = (await ledger.splitBills()).firstWhere(
+        (b) => b.id == billId,
+      );
+      expect(updated.totalPaise, 12001);
+      expect(updated.ownSharePaise, 5001);
+      expect(updated.categoryId, 'travel');
+      expect(updated.method, 'UPI');
+      expect(updated.payerId, first.id);
+      expect(updated.note, 'Revised cab');
+      expect(await ledger.splitShares(billId), {'self': 5001, first.id: 7000});
+      expect(await ledger.monthSpent(month), before + 5001);
+      expect((await ledger.friendBalances())[first.id], -5001);
+      expect((await ledger.friendBalances())[second.id] ?? 0, 0);
+
+      await expectLater(
+        ledger.updateSplitBill(
+          billId: billId,
+          totalPaise: 10000,
+          categoryId: 'food',
+          method: 'Cash',
+          payerId: 'self',
+          shares: {'self': 5000, second.id: 4000},
+        ),
+        throwsArgumentError,
+      );
+      expect(await ledger.splitShares(billId), {'self': 5001, first.id: 7000});
+    },
+  );
 
   test('insights count only explicit ratings and exact own spending', () async {
     final ledger = LedgerDatabase.instance;
@@ -234,6 +239,35 @@ void main() {
     expect(
       deals.every((deal) => Uri.parse(deal.sourceUrl).scheme == 'https'),
       isTrue,
+    );
+  });
+
+  test('activity filters, corrects income and restores deleted rows', () async {
+    final ledger = LedgerDatabase.instance;
+    final month = DateTime.now();
+    final before = await ledger.monthIncome(month);
+    final id = await ledger.addIncome(
+      amountPaise: 5000,
+      method: 'Cash',
+      note: 'Intern stipend',
+    );
+    expect(
+      (await ledger.activity(search: 'STIPEND', filter: 'income')).single.id,
+      id,
+    );
+    await ledger.updateIncome(id, 5055, 'UPI', 'Intern stipend');
+    expect(await ledger.monthIncome(month), before + 5055);
+    expect(
+      await ledger.activity(search: 'stipend', filter: 'expense'),
+      isEmpty,
+    );
+    await ledger.setIncomeDeleted(id, true);
+    expect(await ledger.monthIncome(month), before);
+    await ledger.setIncomeDeleted(id, false);
+    expect((await ledger.activity(search: 'stipend')).single.amount, 5055);
+    await expectLater(
+      ledger.updateIncome(id, 0, 'UPI', ''),
+      throwsArgumentError,
     );
   });
 }

@@ -12,6 +12,9 @@ void main() {
     expect(parsePaise('0'), isNull);
     expect(parsePaise('12.345'), isNull);
     expect(parsePaise('-5'), isNull);
+    expect(parsePaise('12,50'), isNull);
+    expect(parsePaise('1,,000'), isNull);
+    expect(parsePaise('1,25,000.50'), 12500050);
   });
 
   test('formats Indian grouping and paise', () {
