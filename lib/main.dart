@@ -909,7 +909,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _date.isAfter(today) ? today : _date,
-      firstDate: DateTime(2000),
+      firstDate: DateTime(1900),
       lastDate: today,
     );
     if (picked != null && mounted) {
@@ -1145,6 +1145,7 @@ class _AmountSheet extends StatefulWidget {
 class _AmountSheetState extends State<_AmountSheet> {
   final _amount = TextEditingController();
   final _note = TextEditingController();
+  DateTime _date = DateTime.now();
   String _method = 'UPI';
   bool _saving = false;
   String? _error;
@@ -1155,6 +1156,7 @@ class _AmountSheetState extends State<_AmountSheet> {
     if (widget.income case final entry?) {
       _note.text = entry.note ?? '';
       _method = entry.method;
+      _date = entry.date;
     }
     if (widget.currentPaise case final paise?) {
       final rupees = paise ~/ 100;
@@ -1162,6 +1164,28 @@ class _AmountSheetState extends State<_AmountSheet> {
       _amount.text = remainder == 0
           ? rupees.toString()
           : '$rupees.${remainder.toString().padLeft(2, '0')}';
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final today = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date.isAfter(today) ? today : _date,
+      firstDate: DateTime(1900),
+      lastDate: today,
+    );
+    if (picked != null && mounted) {
+      setState(
+        () => _date = DateTime(
+          picked.year,
+          picked.month,
+          picked.day,
+          _date.hour,
+          _date.minute,
+          _date.second,
+        ),
+      );
     }
   }
 
@@ -1192,12 +1216,14 @@ class _AmountSheetState extends State<_AmountSheet> {
           paise,
           _method,
           _note.text,
+          occurredAt: _date,
         );
       } else {
         await LedgerDatabase.instance.addIncome(
           amountPaise: paise,
           method: _method,
           note: _note.text,
+          occurredAt: _date,
         );
       }
       if (mounted) {
@@ -1275,6 +1301,17 @@ class _AmountSheetState extends State<_AmountSheet> {
               ),
             ),
             if (!isBudget) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _pickDate,
+                icon: const Icon(Icons.calendar_today_outlined, size: 17),
+                label: Text(
+                  DateUtils.isSameDay(_date, DateTime.now())
+                      ? 'Today'
+                      : MaterialLocalizations.of(context)
+                            .formatMediumDate(_date),
+                ),
+              ),
               const SizedBox(height: 17),
               const Text(
                 'Received through',

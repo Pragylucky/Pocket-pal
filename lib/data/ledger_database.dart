@@ -538,6 +538,7 @@ class LedgerDatabase {
     required int amountPaise,
     required String method,
     String? note,
+    DateTime? occurredAt,
   }) async {
     if (amountPaise <= 0 ||
         !{'UPI', 'Card', 'Cash', 'Other'}.contains(method)) {
@@ -554,7 +555,7 @@ class LedgerDatabase {
       'category_id': null,
       'payment_method': method,
       'note': note?.trim().isEmpty == true ? null : note?.trim(),
-      'occurred_at': now,
+      'occurred_at': occurredAt?.toUtc().toIso8601String() ?? now,
       'created_at': now,
       'updated_at': now,
     });
@@ -1027,8 +1028,9 @@ class LedgerDatabase {
     String id,
     int amount,
     String method,
-    String note,
-  ) async {
+    String note, {
+    DateTime? occurredAt,
+  }) async {
     if (amount <= 0 || !{'UPI', 'Card', 'Cash', 'Other'}.contains(method)) {
       throw ArgumentError('Invalid income');
     }
@@ -1038,6 +1040,8 @@ class LedgerDatabase {
         'amount_paise': amount,
         'payment_method': method,
         'note': note.trim().isEmpty ? null : note.trim(),
+        if (occurredAt != null)
+          'occurred_at': occurredAt.toUtc().toIso8601String(),
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       },
       where: "id = ? AND kind = 'income' AND deleted_at IS NULL",

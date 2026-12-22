@@ -90,6 +90,29 @@ void main() {
     expect(await ledger.monthSpent(may), mayBefore + 8000);
   });
 
+  test('backdated income moves between monthly totals when edited', () async {
+    final ledger = LedgerDatabase.instance;
+    final april = DateTime(2024, 4);
+    final may = DateTime(2024, 5);
+    final aprilBefore = await ledger.monthIncome(april);
+    final mayBefore = await ledger.monthIncome(may);
+    final id = await ledger.addIncome(
+      amountPaise: 50000,
+      method: 'UPI',
+      occurredAt: DateTime(2024, 4, 30, 21),
+    );
+    expect(await ledger.monthIncome(april), aprilBefore + 50000);
+    await ledger.updateIncome(
+      id,
+      60000,
+      'Cash',
+      'Allowance',
+      occurredAt: DateTime(2024, 5, 1, 21),
+    );
+    expect(await ledger.monthIncome(april), aprilBefore);
+    expect(await ledger.monthIncome(may), mayBefore + 60000);
+  });
+
   test('income and budget do not inflate expense spending', () async {
     final ledger = LedgerDatabase.instance;
     final month = DateTime.now();
