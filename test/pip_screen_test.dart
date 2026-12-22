@@ -21,6 +21,7 @@ void main() {
         '✦ Play': 'Pip is playing',
         '☾ Rest': 'Pip is resting',
         '₹ Money in': 'Pip is celebrating',
+        '₹ Paid': 'Pip waves goodbye',
         '🧾 Big bill': 'Pip needs a second',
         '⌨ Study': 'Pip is studying',
       }.entries) {

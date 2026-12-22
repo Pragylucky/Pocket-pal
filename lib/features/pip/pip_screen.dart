@@ -9,7 +9,7 @@ import '../../design/theme_spec.dart';
 import '../../design/palette.dart';
 import 'facts.dart';
 
-enum PipScene { study, pet, play, rest, income, bigPayment }
+enum PipScene { study, pet, play, rest, income, purchase, bigPayment }
 
 enum PipPersonality { cozy, cheeky, focused }
 
@@ -284,6 +284,15 @@ class _PipScreenState extends State<PipScreen>
                 const SizedBox(width: 8),
                 Expanded(
                   child: _SceneButton(
+                    '₹ Paid',
+                    PipScene.purchase,
+                    _scene,
+                    _select,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _SceneButton(
                     '🧾 Big bill',
                     PipScene.bigPayment,
                     _scene,
@@ -401,6 +410,7 @@ String _title(PipScene scene) => switch (scene) {
   PipScene.play => 'Pip is playing',
   PipScene.rest => 'Pip is resting',
   PipScene.income => 'Pip is celebrating',
+  PipScene.purchase => 'Pip waves goodbye',
   PipScene.bigPayment => 'Pip needs a second',
 };
 
@@ -410,6 +420,8 @@ String _description(PipScene scene) => switch (scene) {
   PipScene.play => 'A tiny bounce break for your tiny roommate.',
   PipScene.rest => 'Even a budget buddy needs a nap.',
   PipScene.income => 'Money came in. A little celebration is allowed.',
+  PipScene.purchase =>
+    'A little coin leaves the pocket. Another purchase logged.',
   PipScene.bigPayment => 'That was a big one. Breathe, then check the budget.',
 };
 
@@ -421,6 +433,7 @@ String _pipLine(PipScene scene, PipPersonality personality) =>
         PipScene.play => 'Five minute break? ✦',
         PipScene.rest => 'Zzz… just a little nap.',
         PipScene.income => 'Wait, we got money?!',
+        PipScene.purchase => 'Bye bye, little coin. ♡',
         PipScene.bigPayment => 'Oh, that was a lot. Breathe.',
       },
       PipPersonality.cheeky => switch (scene) {
@@ -429,6 +442,7 @@ String _pipLine(PipScene scene, PipPersonality personality) =>
         PipScene.play => 'Catch me if you can! ✦',
         PipScene.rest => 'Wake me at snack time.',
         PipScene.income => 'We’re rich! For five minutes. ✨',
+        PipScene.purchase => 'Farewell, money. It was nice knowing you!',
         PipScene.bigPayment => 'OMGGG—that’s a lot! 😵',
       },
       PipPersonality.focused => switch (scene) {
@@ -437,6 +451,7 @@ String _pipLine(PipScene scene, PipPersonality personality) =>
         PipScene.play => 'A short break helps.',
         PipScene.rest => 'Rest is part of the plan.',
         PipScene.income => 'Income logged. Nice.',
+        PipScene.purchase => 'Purchase logged. Nice and tidy.',
         PipScene.bigPayment => 'Big expense. Let’s review it.',
       },
     };
@@ -511,6 +526,7 @@ class _PipStage extends StatelessWidget {
     final study = scene == PipScene.study;
     final rest = scene == PipScene.rest;
     final income = scene == PipScene.income;
+    final purchase = scene == PipScene.purchase;
     final big = scene == PipScene.bigPayment;
     final pet = scene == PipScene.pet;
     final lively = pet || scene == PipScene.play || income;
@@ -605,6 +621,15 @@ class _PipStage extends StatelessWidget {
                 ),
               ),
           ],
+          if (purchase)
+            Positioned(
+              left: 227 + 68 * _ease(phase, .20, .78) * intensity,
+              top: 190 - 30 * _motionBump(phase, .18, .43, .76) * intensity,
+              child: Opacity(
+                opacity: 1 - _ease(phase, .65, .90) * intensity,
+                child: _PaymentCoin(phase: phase, intensity: intensity),
+              ),
+            ),
           if (big)
             Positioned(
               left: 265,
@@ -769,6 +794,31 @@ double _motionBump(double t, double start, double peak, double end) {
   return (end - t) / (end - peak);
 }
 
+class _PaymentCoin extends StatelessWidget {
+  const _PaymentCoin({required this.phase, required this.intensity});
+  final double phase;
+  final double intensity;
+
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+    angle: phase * math.pi * intensity,
+    child: Container(
+      width: 34,
+      height: 34,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFFFFD668),
+        border: Border.all(color: const Color(0xFFC98B4C), width: 3),
+      ),
+      child: const Text(
+        '₹',
+        style: TextStyle(color: Color(0xFF764B22), fontWeight: FontWeight.w900),
+      ),
+    ),
+  );
+}
+
 class _PipRig extends StatelessWidget {
   const _PipRig({required this.phase, required this.scene});
   final double phase;
@@ -784,6 +834,9 @@ class _PipRig extends StatelessWidget {
     final hush = study ? _ease(phase, .59, .67) - _ease(phase, .78, .87) : 0.0;
     final cheer = scene == PipScene.income
         ? _motionBump(phase, .12, .32, .57)
+        : 0.0;
+    final wave = scene == PipScene.purchase
+        ? _motionBump(phase, .10, .34, .72)
         : 0.0;
     final paws = study && phase > .38 && phase < .59
         ? math.sin(phase * math.pi * 28) * 5
@@ -827,10 +880,14 @@ class _PipRig extends StatelessWidget {
             17.7,
             21.8,
             dx: -31 * hush,
-            dy: -9 * hush - paws - 28 * cheer,
-            rotation: -.8 * hush + cheer,
+            dy: -9 * hush - paws - 28 * cheer - 22 * wave,
+            rotation:
+                -.8 * hush +
+                cheer +
+                wave * (0.7 + 0.3 * math.sin(phase * math.pi * 18)),
           ),
-          if (!shh && cheer == 0) _part('paw_line', 65.7, 107, 66, 12),
+          if (!shh && cheer == 0 && wave == 0)
+            _part('paw_line', 65.7, 107, 66, 12),
           _part('cheek', 54, 91, 16, 10),
           _part('cheek', 110, 91, 16, 10),
           if (rest || happyEyes || blink) ...[
@@ -1044,7 +1101,25 @@ class _PipPortraitState extends State<PipPortrait>
                       : 0,
                   child: Transform.scale(
                     scale: 1.28 + .1 * beat,
-                    child: _PipRig(phase: t, scene: widget.scene),
+                    child: Stack(
+                      children: [
+                        _PipRig(phase: t, scene: widget.scene),
+                        if (widget.scene == PipScene.purchase)
+                          Positioned(
+                            right: 31 - 26 * _ease(t, .20, .78) * strength,
+                            top:
+                                41 -
+                                15 * _motionBump(t, .18, .43, .76) * strength,
+                            child: Opacity(
+                              opacity: 1 - _ease(t, .65, .90) * strength,
+                              child: _PaymentCoin(
+                                phase: t,
+                                intensity: strength,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               );

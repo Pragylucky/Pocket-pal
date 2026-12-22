@@ -230,7 +230,7 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 
   Future<void> _add([ExpenseRecord? template]) async {
-    final id = await showModalBottomSheet<String>(
+    final saved = await showModalBottomSheet<(String, int)>(
       context: context,
       isScrollControlled: true,
       backgroundColor: surface,
@@ -239,19 +239,12 @@ class _TodayScreenState extends State<TodayScreen> {
       ),
       builder: (_) => AddExpenseSheet(template: template),
     );
-    if (!mounted || id == null) {
+    if (!mounted || saved == null) {
       return;
     }
+    final (id, amountPaise) = saved;
     await _refresh();
     if (!mounted) return;
-    if (_expenses.any(
-      (expense) => expense.id == id && expense.displayedPaise >= 100000,
-    )) {
-      setState(() {
-        _reaction++;
-        _pipScene = PipScene.bigPayment;
-      });
-    }
     HapticFeedback.lightImpact();
     await showModalBottomSheet<void>(
       context: context,
@@ -264,6 +257,14 @@ class _TodayScreenState extends State<TodayScreen> {
       builder: (_) => ReflectionSheet(transactionId: id),
     );
     await _refresh();
+    if (mounted) {
+      setState(() {
+        _reaction++;
+        _pipScene = amountPaise >= 100000
+            ? PipScene.bigPayment
+            : PipScene.purchase;
+      });
+    }
   }
 
   Future<void> _openSplits() async {
@@ -494,6 +495,8 @@ class _TodayScreenState extends State<TodayScreen> {
                                   ? 'Pip is celebrating'
                                   : _pipScene == PipScene.bigPayment
                                   ? 'Pip saw that big bill'
+                                  : _pipScene == PipScene.purchase
+                                  ? 'Pip waves goodbye'
                                   : 'Pip is studying',
                               style: const TextStyle(
                                 fontSize: 16,
@@ -1059,7 +1062,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
           occurredAt: _date,
         );
         if (mounted) {
-          Navigator.pop(context, id);
+          Navigator.pop(context, (id, paise));
         }
       }
     } catch (_) {
