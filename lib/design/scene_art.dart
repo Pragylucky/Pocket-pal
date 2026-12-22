@@ -53,6 +53,37 @@ class SceneArt extends CustomPainter {
           );
         }
       }
+    } else if (name == 'Mint Garden') {
+      for (var i = 0; i < 4; i++) {
+        canvas.save();
+        canvas.translate(size.width - 18 - i * 15, 17 + i * 8);
+        canvas.rotate(-.7 + i * .36);
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset.zero, width: 11, height: 25),
+          paint,
+        );
+        canvas.restore();
+      }
+    } else if (name == 'Retro Arcade') {
+      for (var i = 0; i < 5; i++) {
+        canvas.drawRect(
+          Rect.fromLTWH(size.width - 23 - i * 12, 12 + (i % 2) * 15, 7, 7),
+          paint,
+        );
+      }
+      canvas.drawRect(Rect.fromLTWH(size.width - 36, 41, 23, 3), paint);
+      canvas.drawRect(Rect.fromLTWH(size.width - 26, 31, 3, 23), paint);
+    } else if (name == 'Warm Paper') {
+      final linePaint = Paint()
+        ..color = color.withValues(alpha: .8)
+        ..strokeWidth = 1.5;
+      for (var i = 0; i < 3; i++) {
+        canvas.drawLine(
+          Offset(size.width - 46 + i * 6, 21 + i * 9),
+          Offset(size.width - 15, 21 + i * 9),
+          linePaint,
+        );
+      }
     }
   }
 

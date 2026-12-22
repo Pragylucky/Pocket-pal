@@ -219,7 +219,7 @@ class _PipScreenState extends State<PipScreen>
                       builder: (_, _) => FittedBox(
                         fit: BoxFit.fill,
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(26),
+                          borderRadius: BorderRadius.circular(themedRadius(26)),
                           child: _PipStage(
                             scene: _scene,
                             personality: _personality,
@@ -481,7 +481,7 @@ class _SceneButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
           decoration: BoxDecoration(
             color: active ? violet : surface,
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(themedRadius(13)),
             border: Border.all(color: lavender),
             boxShadow: const [
               BoxShadow(color: Color(0x408D4570), offset: Offset(2, 4)),
@@ -565,8 +565,8 @@ class _PipStage extends StatelessWidget {
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: const Color(0xFFFAE7F0),
-                borderRadius: BorderRadius.circular(26),
+                color: lavender,
+                borderRadius: BorderRadius.circular(themedRadius(26)),
               ),
             ),
           ),
@@ -577,8 +577,8 @@ class _PipStage extends StatelessWidget {
             height: 48,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: const Color(0xFFEED8E3),
-                borderRadius: BorderRadius.circular(24),
+                color: Color.lerp(lavender, ink, .10),
+                borderRadius: BorderRadius.circular(themedRadius(24)),
               ),
             ),
           ),
@@ -591,7 +591,7 @@ class _PipStage extends StatelessWidget {
                 width: 103,
                 height: 14,
                 decoration: BoxDecoration(
-                  color: const Color(0x20915A91),
+                  color: ink.withValues(alpha: .14),
                   borderRadius: BorderRadius.circular(30),
                 ),
               ),
@@ -755,8 +755,8 @@ class _PipStage extends StatelessWidget {
                   padding: const EdgeInsets.all(14),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFFDF9),
-                    borderRadius: BorderRadius.circular(17),
+                    color: surface,
+                    borderRadius: BorderRadius.circular(themedRadius(17)),
                     boxShadow: const [
                       BoxShadow(
                         color: Color(0x179F5D8A),
@@ -765,13 +765,19 @@ class _PipStage extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: Text(
-                    speech,
-                    style: const TextStyle(
-                      color: Color(0xFF3D2B38),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      height: 1.15,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: 142,
+                      child: Text(
+                        speech,
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
+                        ),
+                      ),
                     ),
                   ),
                 ),

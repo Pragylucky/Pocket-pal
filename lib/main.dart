@@ -522,7 +522,7 @@ class _TodayScreenState extends State<TodayScreen> {
                       MediaQuery.textScalerOf(context).scale(14) <= 16
                   ? SceneArt(
                       spec.name,
-                      spec.name == 'Ink Pop' ? spec.soft : spec.accent,
+                      spec.isDark ? spec.accent : spec.soft,
                     )
                   : null,
               child: Container(

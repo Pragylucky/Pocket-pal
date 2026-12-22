@@ -352,6 +352,13 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
               children: [
                 for (final preset in PocketThemeSpec.presets)
                   ChoiceChip(
+                    avatar: CircleAvatar(
+                      backgroundColor: preset.accent,
+                      child: CircleAvatar(
+                        radius: 5,
+                        backgroundColor: preset.soft,
+                      ),
+                    ),
                     label: Text(preset.name),
                     selected: spec.name == preset.name,
                     onSelected: (_) => _apply(preset),
