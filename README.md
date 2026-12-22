@@ -35,6 +35,7 @@ Read [Privacy and local data](PRIVACY.md) before using real records.
 - On Today, tap Pip to visit the studio. The daily allowance divides your remaining monthly budget by the days left, including today.
 - In Pip studio, turn off **Show Pip on Today** for a quieter home screen. The top-bar Pip button stays available.
 - Tap the replay arrow beside **Add expense** to review and repeat a recent individual purchase. Saving creates a new entry.
+- The expense sheet defaults to today. Tap the date button to log an earlier purchase or correct an entry’s date.
 - Open **All activity** to search notes, categories, payment methods and reason tags. Filter by income, expenses, splits or regret. Use the entry menu to correct income or rate a purchase.
 - Under **Splits**, add friends, create a group and tap it to start a shared bill. Groups are reusable lists. Editing or removing one keeps existing bills and per-friend balances intact.
 

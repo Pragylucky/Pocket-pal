@@ -881,6 +881,7 @@ class AddExpenseSheet extends StatefulWidget {
 class _AddExpenseSheetState extends State<AddExpenseSheet> {
   final _amount = TextEditingController();
   final _note = TextEditingController();
+  DateTime _date = DateTime.now();
   String _category = 'food';
   String _method = 'UPI';
   bool _saving = false;
@@ -899,6 +900,29 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
       _note.text = existing.note ?? '';
       _category = existing.categoryId;
       _method = existing.method;
+      if (widget.existing != null) _date = existing.occurredAt;
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final today = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date.isAfter(today) ? today : _date,
+      firstDate: DateTime(2000),
+      lastDate: today,
+    );
+    if (picked != null && mounted) {
+      setState(
+        () => _date = DateTime(
+          picked.year,
+          picked.month,
+          picked.day,
+          _date.hour,
+          _date.minute,
+          _date.second,
+        ),
+      );
     }
   }
 
@@ -930,6 +954,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
           categoryId: _category,
           method: _method,
           note: _note.text,
+          occurredAt: _date,
         );
         if (mounted) {
           Navigator.pop(context, true);
@@ -940,6 +965,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
           categoryId: _category,
           method: _method,
           note: _note.text,
+          occurredAt: _date,
         );
         if (mounted) {
           Navigator.pop(context, id);
@@ -1042,6 +1068,16 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
                   ),
                 )
                 .toList(),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _pickDate,
+            icon: const Icon(Icons.calendar_today_outlined, size: 17),
+            label: Text(
+              DateUtils.isSameDay(_date, DateTime.now())
+                  ? 'Today'
+                  : MaterialLocalizations.of(context).formatMediumDate(_date),
+            ),
           ),
           TextField(
             controller: _note,

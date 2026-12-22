@@ -507,6 +507,7 @@ class LedgerDatabase {
     required String categoryId,
     required String method,
     String? note,
+    DateTime? occurredAt,
   }) async {
     if (amountPaise <= 0 || !categories.containsKey(categoryId)) {
       throw ArgumentError('Invalid expense');
@@ -517,6 +518,7 @@ class LedgerDatabase {
     final db = await database;
     final id = _uuid.v4();
     final now = DateTime.now().toUtc().toIso8601String();
+    final date = occurredAt?.toUtc().toIso8601String() ?? now;
     await db.insert('transactions', {
       'id': id,
       'kind': 'expense',
@@ -525,7 +527,7 @@ class LedgerDatabase {
       'category_id': categoryId,
       'payment_method': method,
       'note': note?.trim().isEmpty == true ? null : note?.trim(),
-      'occurred_at': now,
+      'occurred_at': date,
       'created_at': now,
       'updated_at': now,
     });
@@ -943,6 +945,7 @@ class LedgerDatabase {
     required String categoryId,
     required String method,
     String? note,
+    DateTime? occurredAt,
   }) async {
     if (amountPaise <= 0 ||
         !categories.containsKey(categoryId) ||
@@ -967,6 +970,8 @@ class LedgerDatabase {
         'category_id': categoryId,
         'payment_method': method,
         'note': note?.trim().isEmpty == true ? null : note?.trim(),
+        if (occurredAt != null)
+          'occurred_at': occurredAt.toUtc().toIso8601String(),
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       },
       where: 'id = ? AND kind = ? AND deleted_at IS NULL',
