@@ -164,7 +164,10 @@ class PocketThemeSpec {
 
   String toPrettyJson() => const JsonEncoder.withIndent('  ').convert(toJson());
 
-  static PocketThemeSpec fromJsonString(String source) {
+  static PocketThemeSpec fromJsonString(
+    String source, {
+    bool requireFullContrast = true,
+  }) {
     if (source.length > 8192) {
       throw const FormatException('Theme file is too large.');
     }
@@ -215,9 +218,25 @@ class PocketThemeSpec {
       motionScale: _number(tokens['motionScale'], 0, 1, 'motionScale'),
     );
     if (_contrast(spec.ink, spec.surface) < 4.5 ||
-        _contrast(spec.ink, spec.background) < 4.5) {
+        _contrast(spec.ink, spec.background) < 4.5 ||
+        (requireFullContrast && _contrast(spec.ink, spec.soft) < 4.5)) {
       throw const FormatException(
-        'Text needs more contrast against the background.',
+        'Main text needs more contrast against the background, surface and soft colors.',
+      );
+    }
+    if (requireFullContrast &&
+        (_contrast(spec.accent, spec.surface) < 4.5 ||
+            _contrast(spec.accent, spec.background) < 4.5 ||
+            _contrast(spec.accent, spec.soft) < 4.5)) {
+      throw const FormatException(
+        'Accent needs more contrast against the background, surface and soft colors.',
+      );
+    }
+    if (requireFullContrast &&
+        (_contrast(spec.muted, spec.surface) < 4.5 ||
+            _contrast(spec.muted, spec.background) < 4.5)) {
+      throw const FormatException(
+        'Secondary text needs more contrast against the background and surface colors.',
       );
     }
     return spec;
@@ -234,7 +253,9 @@ class PocketThemeStore {
       final saved = await LedgerDatabase.instance.setting('theme.v1');
       active.value = saved == null
           ? PocketThemeSpec.presets.first
-          : PocketThemeSpec.fromJsonString(saved);
+          // Keep palettes already saved by earlier builds. New imports and
+          // edits are checked against all text contrasts before saving.
+          : PocketThemeSpec.fromJsonString(saved, requireFullContrast: false);
     } catch (_) {
       active.value = PocketThemeSpec.presets.first;
     }

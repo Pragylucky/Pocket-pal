@@ -32,6 +32,18 @@ void main() {
         throwsFormatException,
       );
       colors['ink'] = '#30263E';
+      colors['accent'] = '#FFFFFF';
+      expect(
+        () => PocketThemeSpec.fromJsonString(jsonEncode(source)),
+        throwsFormatException,
+      );
+      colors['accent'] = '#7051B5';
+      colors['muted'] = '#FFFFFF';
+      expect(
+        () => PocketThemeSpec.fromJsonString(jsonEncode(source)),
+        throwsFormatException,
+      );
+      colors['muted'] = '#766D7C';
       tokens['unknown'] = 1;
       expect(
         () => PocketThemeSpec.fromJsonString(jsonEncode(source)),
