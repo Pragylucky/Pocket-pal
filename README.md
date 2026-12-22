@@ -6,7 +6,7 @@ A free, open-source, offline-first spending companion for Android and iOS. Built
 
 ## Current status
 
-This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, local friend splits with equal/custom shares and settlements, monthly insights, an interactive Pip studio, a first theme studio, manual ledger backup/restore, and an initial sourced Student Perks catalog. The full Pip personality system and a large sourced fact library are still in development. Make a backup before testing with important financial records; backup/restore has not yet been exercised on physical Android and iOS devices.
+This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, local friend splits with equal/custom shares, editing and settlements, monthly insights, an interactive Pip studio, a first theme studio, manual ledger backup/restore, and an initial sourced Student Perks catalog. The full Pip personality system and a large sourced fact library are still in development. Make a backup before testing with important financial records; backup/restore has not yet been exercised on physical Android and iOS devices.
 
 The approved visual and motion prototypes are being translated into native app components. Pip now uses bundled vector layers from the approved Figma design, with study, pet, play, rest, income, and big-payment reactions. Cozy, Cheeky, and Focused personalities change Pip's dialogue and are stored locally. The animation is a work in progress and can be disabled by the operating system's reduced-motion setting.
 
@@ -61,7 +61,7 @@ Theme Studio includes four original presets, controls for font size, corner radi
 
 ## Roadmap
 
-1. Add split editing, group organization, and a fuller activity view.
+1. Add group organization and a fuller activity view.
 2. Expand insights, theme tokens, Pip personalities and motion controls.
 3. Add sourced offline facts, verified student deals, CSV import, backup and restore.
 4. Test accessibility, performance, migrations, and release builds on real Android and iOS devices.
