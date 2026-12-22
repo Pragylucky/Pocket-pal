@@ -31,6 +31,11 @@ Cards use the planet name as their ID prefix. Sources are NASA Science’s plane
 - Turtles: [NOAA turtle facts](https://www.fisheries.noaa.gov/feature-story/10-tremendous-turtle-facts).
 - Flamingos: [Smithsonian American flamingo](https://nationalzoo.si.edu/animals/american-flamingo) and [flamingo facts](https://nationalzoo.si.edu/animals/news/why-are-flamingos-pink-and-other-flamingo-facts).
 - Pandas: [Smithsonian red panda](https://nationalzoo.si.edu/animals/red-panda), [red panda facts](https://nationalzoo.si.edu/animals/news/red-panda-bear-and-more-red-panda-facts), and [giant panda facts](https://nationalzoo.si.edu/animals/giant-panda-faqs).
+- [Smithsonian cheetah](https://nationalzoo.si.edu/animals/cheetah) and [Asian elephant](https://nationalzoo.si.edu/animals/asian-elephant).
+
+## Elements and materials
+
+Royal Society of Chemistry periodic table entries: [carbon](https://periodic-table.rsc.org/element/6/carbon), [silicon](https://periodic-table.rsc.org/element/14/silicon), [helium](https://periodic-table.rsc.org/element/2/helium), [copper](https://periodic-table.rsc.org/element/29/copper), and [tungsten](https://periodic-table.rsc.org/element/74/tungsten).
 
 ## Everyday maths
 
