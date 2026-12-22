@@ -703,6 +703,7 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
   String _payer = 'self';
   String _category = 'food';
   String _method = 'UPI';
+  DateTime _date = DateTime.now();
   bool _customMode = false;
   bool _saving = false;
   String? _error;
@@ -716,6 +717,7 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
       return;
     }
     _amount.text = _amountText(bill.totalPaise);
+    _date = bill.occurredAt;
     _note.text = bill.note ?? '';
     _category = bill.categoryId;
     final shares = widget.existingShares ?? const <String, int>{};
@@ -752,6 +754,27 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
   String _amountText(int paise) => paise % 100 == 0
       ? (paise ~/ 100).toString()
       : '${paise ~/ 100}.${(paise % 100).toString().padLeft(2, '0')}';
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date.isAfter(now) ? now : _date,
+      firstDate: DateTime(1900),
+      lastDate: now,
+    );
+    if (mounted && picked != null) {
+      setState(
+        () => _date = DateTime(
+          picked.year,
+          picked.month,
+          picked.day,
+          _date.hour,
+          _date.minute,
+        ),
+      );
+    }
+  }
 
   void _toggleCustom(bool value) {
     if (value) {
@@ -811,6 +834,7 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
           payerId: _payer,
           shares: shares,
           note: _note.text,
+          occurredAt: _date,
         );
       } else {
         await LedgerDatabase.instance.updateSplitBill(
@@ -821,6 +845,7 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
           payerId: _payer,
           shares: shares,
           note: _note.text,
+          occurredAt: _date,
         );
       }
       if (mounted) Navigator.pop(context, true);
@@ -897,6 +922,16 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
                     borderRadius: BorderRadius.circular(19),
                     borderSide: BorderSide.none,
                   ),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : _pickDate,
+                icon: const Icon(Icons.calendar_today_outlined, size: 17),
+                label: Text(
+                  DateUtils.isSameDay(_date, DateTime.now())
+                      ? 'Today'
+                      : MaterialLocalizations.of(context)
+                            .formatMediumDate(_date),
                 ),
               ),
               const SizedBox(height: 15),

@@ -272,6 +272,41 @@ void main() {
   });
 
   test(
+    'changing a split date changes monthly spending but not friend balances',
+    () async {
+      final ledger = LedgerDatabase.instance;
+      final friend = await ledger.addPerson('Date test friend');
+      final march = DateTime(2023, 3);
+      final april = DateTime(2023, 4);
+      final marchBefore = await ledger.monthSpent(march);
+      final aprilBefore = await ledger.monthSpent(april);
+      final shares = {'self': 700, friend.id: 800};
+      final id = await ledger.addSplitBill(
+        totalPaise: 1500,
+        categoryId: 'food',
+        method: 'Cash',
+        payerId: 'self',
+        shares: shares,
+        occurredAt: DateTime(2023, 3, 31),
+      );
+      expect(await ledger.monthSpent(march), marchBefore + 700);
+      final balances = await ledger.friendBalances();
+      await ledger.updateSplitBill(
+        billId: id,
+        totalPaise: 1500,
+        categoryId: 'food',
+        method: 'Cash',
+        payerId: 'self',
+        shares: shares,
+        occurredAt: DateTime(2023, 4, 1),
+      );
+      expect(await ledger.monthSpent(march), marchBefore);
+      expect(await ledger.monthSpent(april), aprilBefore + 700);
+      expect(await ledger.friendBalances(), balances);
+    },
+  );
+
+  test(
     'activity month filter includes only the selected local month',
     () async {
       final ledger = LedgerDatabase.instance;

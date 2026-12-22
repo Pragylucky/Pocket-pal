@@ -721,6 +721,7 @@ class LedgerDatabase {
     required String payerId,
     required Map<String, int> shares,
     String? note,
+    DateTime? occurredAt,
   }) async {
     validateShares(totalPaise: totalPaise, payerId: payerId, shares: shares);
     if (!categories.containsKey(categoryId) ||
@@ -748,7 +749,7 @@ class LedgerDatabase {
         'category_id': categoryId,
         'payment_method': method,
         'note': note?.trim().isEmpty == true ? null : note?.trim(),
-        'occurred_at': now,
+        'occurred_at': occurredAt?.toUtc().toIso8601String() ?? now,
         'created_at': now,
         'updated_at': now,
       });
@@ -824,6 +825,7 @@ class LedgerDatabase {
     required String payerId,
     required Map<String, int> shares,
     String? note,
+    DateTime? occurredAt,
   }) async {
     validateShares(totalPaise: totalPaise, payerId: payerId, shares: shares);
     if (!categories.containsKey(categoryId) ||
@@ -858,6 +860,8 @@ class LedgerDatabase {
           'category_id': categoryId,
           'payment_method': method,
           'note': note?.trim().isEmpty == true ? null : note?.trim(),
+          if (occurredAt != null)
+            'occurred_at': occurredAt.toUtc().toIso8601String(),
           'updated_at': now,
         },
         where: 'id = ?',
