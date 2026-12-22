@@ -161,6 +161,7 @@ class SplitBillRecord {
     required this.ownSharePaise,
     required this.payerId,
     required this.categoryId,
+    required this.method,
     required this.occurredAt,
     this.note,
   });
@@ -170,6 +171,7 @@ class SplitBillRecord {
   final int ownSharePaise;
   final String payerId;
   final String categoryId;
+  final String method;
   final DateTime occurredAt;
   final String? note;
 }
@@ -598,7 +600,7 @@ class LedgerDatabase {
     final db = await database;
     final rows = await db.rawQuery('''
       SELECT b.id, b.transaction_id, b.paid_by_person_id,
-             t.amount_paise, t.category_id, t.note, t.occurred_at,
+             t.amount_paise, t.category_id, t.payment_method, t.note, t.occurred_at,
              s.amount_paise AS own_share_paise
       FROM split_bills b
       JOIN transactions t ON t.id = b.transaction_id
@@ -615,11 +617,90 @@ class LedgerDatabase {
             ownSharePaise: row['own_share_paise'] as int,
             payerId: row['paid_by_person_id'] as String? ?? 'self',
             categoryId: row['category_id'] as String,
+            method: row['payment_method'] as String,
             note: row['note'] as String?,
             occurredAt: DateTime.parse(row['occurred_at'] as String).toLocal(),
           ),
         )
         .toList();
+  }
+
+  Future<Map<String, int>> splitShares(String billId) async {
+    final db = await database;
+    final rows = await db.query(
+      'split_shares',
+      columns: ['person_id', 'amount_paise'],
+      where: 'bill_id = ?',
+      whereArgs: [billId],
+      orderBy: 'rowid',
+    );
+    return {
+      for (final row in rows)
+        row['person_id'] as String: row['amount_paise'] as int,
+    };
+  }
+
+  /// Updates the source transaction and all participant shares in one write.
+  Future<void> updateSplitBill({
+    required String billId,
+    required int totalPaise,
+    required String categoryId,
+    required String method,
+    required String payerId,
+    required Map<String, int> shares,
+    String? note,
+  }) async {
+    validateShares(totalPaise: totalPaise, payerId: payerId, shares: shares);
+    if (!categories.containsKey(categoryId) ||
+        !{'UPI', 'Card', 'Cash', 'Other'}.contains(method)) {
+      throw ArgumentError('Invalid split category or payment method');
+    }
+    final db = await database;
+    await db.transaction((txn) async {
+      final bills = await txn.rawQuery('''
+        SELECT b.transaction_id FROM split_bills b
+        JOIN transactions t ON t.id = b.transaction_id
+        WHERE b.id = ? AND t.deleted_at IS NULL
+      ''', [billId]);
+      if (bills.isEmpty) throw StateError('Split bill not found');
+      final known = (await txn.query('people', columns: ['id']))
+          .map((row) => row['id'] as String)
+          .toSet();
+      if (shares.keys.any((id) => !known.contains(id))) {
+        throw ArgumentError('A split participant was not found');
+      }
+      final transactionId = bills.single['transaction_id'] as String;
+      final now = DateTime.now().toUtc().toIso8601String();
+      await txn.update(
+        'transactions',
+        {
+          'amount_paise': totalPaise,
+          'account_id': payerId == 'self' ? 'local' : 'external',
+          'category_id': categoryId,
+          'payment_method': method,
+          'note': note?.trim().isEmpty == true ? null : note?.trim(),
+          'updated_at': now,
+        },
+        where: 'id = ?',
+        whereArgs: [transactionId],
+      );
+      await txn.update(
+        'split_bills',
+        {'paid_by_person_id': payerId},
+        where: 'id = ?',
+        whereArgs: [billId],
+      );
+      await txn.delete('split_shares', where: 'bill_id = ?', whereArgs: [billId]);
+      final batch = txn.batch();
+      for (final entry in shares.entries) {
+        batch.insert('split_shares', {
+          'bill_id': billId,
+          'person_id': entry.key,
+          'amount_paise': entry.value,
+        });
+      }
+      await batch.commit(noResult: true);
+    });
   }
 
   /// Positive means they owe you; negative means you owe them.

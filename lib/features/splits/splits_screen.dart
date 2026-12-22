@@ -84,6 +84,33 @@ class _SplitsScreenState extends State<SplitsScreen> {
     if (saved == true) await _refresh();
   }
 
+  Future<void> _editBill(SplitBillRecord bill) async {
+    try {
+      final shares = await LedgerDatabase.instance.splitShares(bill.id);
+      if (!mounted) return;
+      final saved = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: const Color(0xFFFFFCFA),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        builder: (_) => _SplitBillSheet(
+          people: _people,
+          existing: bill,
+          existingShares: shares,
+        ),
+      );
+      if (saved == true) await _refresh();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open this split.')),
+        );
+      }
+    }
+  }
+
   Future<void> _settle(PersonRecord person, int balance) async {
     if (balance == 0) return;
     final saved = await showModalBottomSheet<bool>(
@@ -420,8 +447,14 @@ class _SplitsScreenState extends State<SplitsScreen> {
                           ),
                           PopupMenuButton<String>(
                             tooltip: 'Split options',
-                            onSelected: (_) => _removeBill(bill),
+                            onSelected: (action) => action == 'edit'
+                                ? _editBill(bill)
+                                : _removeBill(bill),
                             itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Edit split'),
+                              ),
                               PopupMenuItem(
                                 value: 'delete',
                                 child: Text('Delete split'),
@@ -512,8 +545,14 @@ class _AddFriendDialogState extends State<_AddFriendDialog> {
 }
 
 class _SplitBillSheet extends StatefulWidget {
-  const _SplitBillSheet({required this.people});
+  const _SplitBillSheet({
+    required this.people,
+    this.existing,
+    this.existingShares,
+  });
   final List<PersonRecord> people;
+  final SplitBillRecord? existing;
+  final Map<String, int>? existingShares;
   @override
   State<_SplitBillSheet> createState() => _SplitBillSheetState();
 }
@@ -529,6 +568,28 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
   bool _customMode = false;
   bool _saving = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final bill = widget.existing;
+    if (bill == null) return;
+    _amount.text = _amountText(bill.totalPaise);
+    _note.text = bill.note ?? '';
+    _category = bill.categoryId;
+    final shares = widget.existingShares ?? const <String, int>{};
+    _selected
+      ..clear()
+      ..addAll(shares.keys);
+    _payer = bill.payerId;
+    _method = bill.method;
+    _customMode = true;
+    for (final entry in shares.entries) {
+      _custom[entry.key] = TextEditingController(
+        text: _amountText(entry.value),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -597,14 +658,26 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
       _error = null;
     });
     try {
-      await LedgerDatabase.instance.addSplitBill(
-        totalPaise: total,
-        categoryId: _category,
-        method: _method,
-        payerId: _payer,
-        shares: shares,
-        note: _note.text,
-      );
+      if (widget.existing == null) {
+        await LedgerDatabase.instance.addSplitBill(
+          totalPaise: total,
+          categoryId: _category,
+          method: _method,
+          payerId: _payer,
+          shares: shares,
+          note: _note.text,
+        );
+      } else {
+        await LedgerDatabase.instance.updateSplitBill(
+          billId: widget.existing!.id,
+          totalPaise: total,
+          categoryId: _category,
+          method: _method,
+          payerId: _payer,
+          shares: shares,
+          note: _note.text,
+        );
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
       if (mounted) {
@@ -636,7 +709,7 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'NEW SHARED BILL',
+                widget.existing == null ? 'NEW SHARED BILL' : 'EDIT SHARED BILL',
                 style: TextStyle(
                   color: violet,
                   fontSize: 11,
@@ -645,8 +718,8 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Split it fairly.',
+              Text(
+                widget.existing == null ? 'Split it fairly.' : 'Make it right.',
                 style: TextStyle(
                   fontSize: 31,
                   fontWeight: FontWeight.w900,
@@ -814,7 +887,7 @@ class _SplitBillSheetState extends State<_SplitBillSheet> {
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   child: Text(
-                    _saving ? 'Saving…' : 'Save split',
+                    _saving ? 'Saving…' : widget.existing == null ? 'Save split' : 'Save changes',
                     style: const TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),

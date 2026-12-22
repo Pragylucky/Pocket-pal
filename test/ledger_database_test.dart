@@ -126,6 +126,57 @@ void main() {
     expect((await ledger.friendBalances())[friend.id], -4500);
   });
 
+  test('editing a split updates shares, payer, and monthly spending together', () async {
+    final ledger = LedgerDatabase.instance;
+    final month = DateTime.now();
+    final before = await ledger.monthSpent(month);
+    final first = await ledger.addPerson('Mira');
+    final second = await ledger.addPerson('Kabir');
+    final billId = await ledger.addSplitBill(
+      totalPaise: 9000,
+      categoryId: 'food',
+      method: 'Cash',
+      payerId: 'self',
+      shares: {'self': 3000, first.id: 3000, second.id: 3000},
+      note: 'Old bill',
+    );
+    expect(await ledger.monthSpent(month), before + 3000);
+
+    await ledger.updateSplitBill(
+      billId: billId,
+      totalPaise: 12001,
+      categoryId: 'travel',
+      method: 'UPI',
+      payerId: first.id,
+      shares: {'self': 5001, first.id: 7000},
+      note: 'Revised cab',
+    );
+    final updated = (await ledger.splitBills()).firstWhere((b) => b.id == billId);
+    expect(updated.totalPaise, 12001);
+    expect(updated.ownSharePaise, 5001);
+    expect(updated.categoryId, 'travel');
+    expect(updated.method, 'UPI');
+    expect(updated.payerId, first.id);
+    expect(updated.note, 'Revised cab');
+    expect(await ledger.splitShares(billId), {'self': 5001, first.id: 7000});
+    expect(await ledger.monthSpent(month), before + 5001);
+    expect((await ledger.friendBalances())[first.id], -5001);
+    expect((await ledger.friendBalances())[second.id] ?? 0, 0);
+
+    await expectLater(
+      ledger.updateSplitBill(
+        billId: billId,
+        totalPaise: 10000,
+        categoryId: 'food',
+        method: 'Cash',
+        payerId: 'self',
+        shares: {'self': 5000, second.id: 4000},
+      ),
+      throwsArgumentError,
+    );
+    expect(await ledger.splitShares(billId), {'self': 5001, first.id: 7000});
+  });
+
   test('insights count only explicit ratings and exact own spending', () async {
     final ledger = LedgerDatabase.instance;
     final month = DateTime.now();
