@@ -52,6 +52,8 @@ Open **Backup & CSV → Import CSV** to preview a UTF-8 file before adding rows.
 
 The preview skips matching date, kind, amount, category, method and note combinations within the file or in active individual entries. Give separate purchases distinct notes if they would otherwise match. CSV import adds individual entries only. Use JSON backups for splits, ratings and settings.
 
+The spending report CSV includes personal expenses, income, split shares and reflections. Use it for spreadsheet analysis; its columns differ from the import template. It excludes settlements and removed entries. Use JSON to restore your complete ledger.
+
 ## Student Perks
 
 The first catalog has seven links across food, travel, fashion, tech, and subscriptions. It is bundled offline, stores source and checked dates in SQLite, and marks entries older than 90 days for review. Opening a source page is optional and requires internet. See [the source register](docs/DEAL_SOURCES.md). There are no affiliate links or precise savings claims in the app.

@@ -5,6 +5,7 @@ Pocket Pal works offline without an account. The app stores spending, income, no
 ## Files and links
 
 - A manual JSON backup includes the ledger, friends, ratings and settings. New exports omit removed transactions and their linked ratings and shares. Older files may contain them. The file is unencrypted. Anyone who can open it can read it.
+- A spending report CSV contains active purchases, income, your share of split bills, notes and ratings. It is also unencrypted and intended for private spreadsheet analysis.
 - Choose a private destination in the system file picker. If you choose a cloud folder, the provider can sync the exported file. Removing Pocket Pal leaves exported files wherever you saved them.
 - Restoring replaces your current ledger. An older backup can bring back entries you removed later. CSV import adds purchases and income after you review them.
 - The paste button reads copied text only when you tap it in the expense form. It extracts rupee amount candidates locally and asks you to choose. The original text is not stored or transmitted.

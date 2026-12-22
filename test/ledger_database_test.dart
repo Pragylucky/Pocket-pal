@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pal/data/ledger_database.dart';
 import 'package:pocket_pal/data/csv_import.dart';
+import 'package:pocket_pal/data/csv_report.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -291,6 +292,26 @@ void main() {
       expect(entries.map((e) => e.id), isNot(contains(january)));
     },
   );
+
+  test('CSV report includes exact split share and neutralizes spreadsheet formulas', () async {
+    final ledger = LedgerDatabase.instance;
+    final id = await ledger.addExpense(
+      amountPaise: 2050,
+      categoryId: 'food',
+      method: 'Cash',
+      note: '=1+1',
+      occurredAt: DateTime(2024, 1, 5),
+    );
+    await ledger.rateExpense(id, 'regret', reasonTag: 'impulse');
+    final report = await CsvReport.export();
+    expect(
+      report,
+      contains('2024-01-05,expense,20.50,,food,Cash,"\'=1+1",regret,impulse'),
+    );
+    expect(report, contains(',split,50.01,100.01,food,UPI,"Dinner"'));
+    await ledger.deleteExpense(id);
+    expect(await CsvReport.export(), isNot(contains('=1+1')));
+  });
 
   test('student costs have dedicated categories', () async {
     final ledger = LedgerDatabase.instance;

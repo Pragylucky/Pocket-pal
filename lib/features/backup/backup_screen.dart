@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/ledger_backup.dart';
 import '../../data/csv_import.dart';
+import '../../data/csv_report.dart';
 import '../../data/money.dart';
 import '../../design/theme_spec.dart';
 
@@ -18,6 +19,26 @@ class BackupScreen extends StatefulWidget {
 
 class _BackupScreenState extends State<BackupScreen> {
   bool _busy = false;
+
+  Future<void> _exportCsv() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final source = await CsvReport.export();
+      final saved = await FilePicker.saveFile(
+        fileName: 'pocket-pal-spending-report.csv',
+        mimeType: 'text/csv',
+        bytes: Uint8List.fromList(utf8.encode(source)),
+      );
+      if (mounted && saved != null) {
+        _message('CSV report saved. Keep it private.');
+      }
+    } catch (_) {
+      if (mounted) _message('Could not export the CSV report.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _export() async {
     if (_busy) return;
@@ -229,6 +250,15 @@ class _BackupScreenState extends State<BackupScreen> {
             onPressed: _busy ? null : _importCsv,
             icon: const Icon(Icons.table_chart_outlined),
             label: const Text('Import CSV'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _exportCsv,
+            icon: const Icon(Icons.download_rounded),
+            label: const Text('Export spending report (CSV)'),
+          ),
+          const Text(
+            'Includes individual spending, income, your share of splits and reflections. Use JSON for restoring the full ledger.',
           ),
           const ExpansionTile(
             title: Text('CSV format'),
