@@ -39,6 +39,15 @@ void main() {
         await t.pump(const Duration(milliseconds: 80));
       }
     }
+    Future<void> waitFor(Finder finder) async {
+      for (var i = 0; i < 250 && finder.evaluate().isEmpty; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await t.pump(const Duration(milliseconds: 40));
+      }
+      expect(finder, findsOneWidget);
+    }
 
     await t.pumpWidget(const MaterialApp(home: TodayScreen()));
     await settle();
@@ -46,14 +55,18 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).first, '42.75');
     await t.testTextInput.receiveAction(TextInputAction.done);
-    await settle();
-    expect(find.text('How did that feel?'), findsOneWidget);
+    t.testTextInput.hide();
+    await waitFor(find.text('How did that feel?'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Stress'));
     await t.pump();
     final regret = find.textContaining('Regret / impulse');
     await t.ensureVisible(regret);
+    await t.pumpAndSettle();
     await t.tap(regret);
     await settle();
+    await t.ensureVisible(find.byTooltip('Repeat a purchase'));
+    await t.pumpAndSettle();
     await t.tap(find.byTooltip('Repeat a purchase'));
     await t.pumpAndSettle();
     await t.tap(find.byType(ListTile).last);
