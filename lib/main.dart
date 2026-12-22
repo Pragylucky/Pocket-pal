@@ -104,6 +104,7 @@ class _TodayScreenState extends State<TodayScreen> {
   String? _error;
   int _reaction = 0;
   PipScene _pipScene = PipScene.study;
+  bool _showPipOnToday = true;
 
   @override
   void initState() {
@@ -135,6 +136,7 @@ class _TodayScreenState extends State<TodayScreen> {
       final budget = await LedgerDatabase.instance.monthlyBudget(
         DateTime.now(),
       );
+      final showPip = await LedgerDatabase.instance.setting(pipOnTodaySetting);
       if (!mounted) {
         return;
       }
@@ -143,6 +145,7 @@ class _TodayScreenState extends State<TodayScreen> {
         _monthSpent = spent;
         _monthIncome = income;
         _monthlyBudget = budget;
+        _showPipOnToday = showPip != 'false';
         _loading = false;
         _error = null;
       });
@@ -249,6 +252,7 @@ class _TodayScreenState extends State<TodayScreen> {
       context,
       MaterialPageRoute(builder: (_) => PipScreen(initialScene: _pipScene)),
     );
+    await _refresh();
   }
 
   Future<void> _openThemes() async {
@@ -391,6 +395,11 @@ class _TodayScreenState extends State<TodayScreen> {
                   ),
                 ),
                 IconButton(
+                  onPressed: _openPip,
+                  tooltip: 'Visit Pip',
+                  icon: const Icon(Icons.pets_outlined),
+                ),
+                IconButton(
                   onPressed: _openInsights,
                   tooltip: 'Insights',
                   icon: const Icon(Icons.insights_rounded),
@@ -416,56 +425,59 @@ class _TodayScreenState extends State<TodayScreen> {
               ],
             ),
             SizedBox(height: 16 * spec.spacingDensity),
-            InkWell(
-              onTap: _openPip,
-              borderRadius: BorderRadius.circular(spec.cornerRadius),
-              child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8 * spec.spacingDensity,
-                ),
-                decoration: BoxDecoration(
-                  color: lavender,
-                  borderRadius: BorderRadius.circular(spec.cornerRadius),
-                ),
-                child: Row(
-                  children: [
-                    PipPortrait(
-                      key: ValueKey((_reaction, _pipScene)),
-                      scene: _pipScene,
-                      onDone: () {
-                        if (mounted) setState(() => _pipScene = PipScene.study);
-                      },
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _pipScene == PipScene.income
-                                ? 'Pip is celebrating'
-                                : _pipScene == PipScene.bigPayment
-                                ? 'Pip saw that big bill'
-                                : 'Pip is studying',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          Text(
-                            'Tap to visit Pip',
-                            style: TextStyle(color: muted, fontSize: 13),
-                          ),
-                        ],
+            if (_showPipOnToday)
+              InkWell(
+                onTap: _openPip,
+                borderRadius: BorderRadius.circular(spec.cornerRadius),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8 * spec.spacingDensity,
+                  ),
+                  decoration: BoxDecoration(
+                    color: lavender,
+                    borderRadius: BorderRadius.circular(spec.cornerRadius),
+                  ),
+                  child: Row(
+                    children: [
+                      PipPortrait(
+                        key: ValueKey((_reaction, _pipScene)),
+                        scene: _pipScene,
+                        onDone: () {
+                          if (mounted) {
+                            setState(() => _pipScene = PipScene.study);
+                          }
+                        },
                       ),
-                    ),
-                    Icon(Icons.arrow_forward_rounded, color: violet),
-                  ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _pipScene == PipScene.income
+                                  ? 'Pip is celebrating'
+                                  : _pipScene == PipScene.bigPayment
+                                  ? 'Pip saw that big bill'
+                                  : 'Pip is studying',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            Text(
+                              'Tap to visit Pip',
+                              style: TextStyle(color: muted, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.arrow_forward_rounded, color: violet),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            SizedBox(height: 14 * spec.spacingDensity),
+            if (_showPipOnToday) SizedBox(height: 14 * spec.spacingDensity),
             CustomPaint(
               foregroundPainter:
                   MediaQuery.sizeOf(context).width >= 370 &&

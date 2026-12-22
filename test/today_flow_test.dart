@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pal/data/ledger_database.dart';
+import 'package:pocket_pal/features/pip/pip_screen.dart';
 import 'package:pocket_pal/main.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -68,5 +69,24 @@ void main() {
     expect(entries.first.rating, isNull);
     expect(entries.last.rating, 'regret');
     expect(entries.last.reasonTag, 'stress');
+  });
+
+  testWidgets('Pip visibility can be changed and persists on Today', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+
+    await t.runAsync(() => db.setSetting(pipOnTodaySetting, 'false'));
+    await t.pumpWidget(const MaterialApp(home: TodayScreen()));
+    await t.pumpWidget(const MaterialApp(home: TodayScreen()));
+    for (var i = 0; i < 10; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 8)),
+      );
+      await t.pump(const Duration(milliseconds: 80));
+    }
+    expect(find.text('Pip is studying'), findsNothing);
+    expect(find.byTooltip('Visit Pip'), findsOneWidget);
   });
 }

@@ -13,6 +13,8 @@ enum PipScene { study, pet, play, rest, income, bigPayment }
 
 enum PipPersonality { cozy, cheeky, focused }
 
+const pipOnTodaySetting = 'pip.show_on_today.v1';
+
 bool _still(BuildContext context) =>
     MediaQuery.disableAnimationsOf(context) ||
     PocketThemeStore.instance.active.value.motionScale == 0;
@@ -56,6 +58,8 @@ class _PipScreenState extends State<PipScreen>
   }
 
   PipPersonality _personality = PipPersonality.cozy;
+  bool _showOnToday = true;
+  bool _savingVisibility = false;
 
   @override
   void initState() {
@@ -66,7 +70,37 @@ class _PipScreenState extends State<PipScreen>
       duration: const Duration(milliseconds: 5500),
     );
     _loadPersonality();
+    _loadVisibility();
     _drawFact();
+  }
+
+  Future<void> _loadVisibility() async {
+    try {
+      final saved = await LedgerDatabase.instance.setting(pipOnTodaySetting);
+      if (mounted) setState(() => _showOnToday = saved != 'false');
+    } catch (_) {
+      // Keep Pip visible until a preference can be read.
+    }
+  }
+
+  Future<void> _setVisibility(bool show) async {
+    if (_savingVisibility) return;
+    setState(() {
+      _showOnToday = show;
+      _savingVisibility = true;
+    });
+    try {
+      await LedgerDatabase.instance.setSetting(pipOnTodaySetting, '$show');
+    } catch (_) {
+      if (mounted) {
+        setState(() => _showOnToday = !show);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save Pip’s home setting.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingVisibility = false);
+    }
   }
 
   Future<void> _loadPersonality() async {
@@ -307,6 +341,16 @@ class _PipScreenState extends State<PipScreen>
               ],
             ),
             const SizedBox(height: 20),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Show Pip on Today'),
+              subtitle: const Text(
+                'You can always visit Pip from the top bar.',
+              ),
+              value: _showOnToday,
+              onChanged: _savingVisibility ? null : _setVisibility,
+            ),
+            const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(17),
               decoration: BoxDecoration(
