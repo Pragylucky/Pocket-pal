@@ -157,4 +157,35 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('new expense reuses the last individual category and method', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.runAsync(
+      () => db.addExpense(
+        amountPaise: 12500,
+        categoryId: 'travel',
+        method: 'Cash',
+        occurredAt: DateTime.now().add(const Duration(seconds: 1)),
+      ),
+    );
+    await t.pumpWidget(
+      const MaterialApp(home: Scaffold(body: AddExpenseSheet())),
+    );
+    for (var i = 0; i < 12; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 8)),
+      );
+      await t.pump(const Duration(milliseconds: 40));
+    }
+    ChoiceChip chip(String label) => t.widget<ChoiceChip>(
+      find.ancestor(of: find.text(label), matching: find.byType(ChoiceChip)),
+    );
+    expect(chip('Travel').selected, isTrue);
+    expect(chip('Cash').selected, isTrue);
+  });
 }
