@@ -51,6 +51,16 @@ void main() {
       expect(finder, findsOneWidget);
     }
 
+    Future<void> waitUntilGone(Finder finder) async {
+      for (var i = 0; i < 250 && finder.evaluate().isNotEmpty; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await t.pump(const Duration(milliseconds: 40));
+      }
+      expect(finder, findsNothing);
+    }
+
     await t.pumpWidget(const MaterialApp(home: TodayScreen()));
     await settle();
     await t.tap(find.text('Add expense'));
@@ -67,10 +77,12 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(regret);
     await settle();
+    await waitUntilGone(find.text('How did that feel?'));
     await t.ensureVisible(find.byTooltip('Repeat a purchase'));
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Repeat a purchase'));
     await t.pumpAndSettle();
+    await waitFor(find.byType(ListTile));
     await t.tap(find.byType(ListTile).last);
     await t.pumpAndSettle();
     expect(find.text('42.75'), findsOneWidget);
