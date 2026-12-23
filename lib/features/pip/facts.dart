@@ -264,6 +264,33 @@ const pipFacts = <String, String>{
   'money-price-per-page':
       'A 200-page notebook costing ₹100 works out to 50 paise per page.',
   'money-change-count': 'With ₹50, ₹20 and ₹5 in your wallet, you can make an exact ₹75 payment using just three pieces of currency.',
+  'asteroid-leftovers': 'Asteroids preserve rocky leftovers from the solar system’s early days, roughly 4.6 billion years ago.',
+  'asteroid-belt': 'Most asteroids orbit between Mars and Jupiter in the main asteroid belt.',
+  'asteroid-mass': 'Put every asteroid together and their total mass would still be smaller than Earth’s Moon.',
+  'asteroid-shapes':
+      'Many asteroids are lumpy or cratered rather than round like a planet.',
+  'asteroid-moons':
+      'Some asteroids have their own little moons. A few even have two.',
+  'asteroid-binary':
+      'A binary asteroid is a pair of rocky bodies orbiting each other.',
+  'asteroid-dark':
+      'C-type asteroids are dark and are among the most common asteroid types.',
+  'asteroid-stony': 'S-type asteroids contain rocky silicates and nickel-iron.',
+  'asteroid-trojan': 'Trojan asteroids share a planet’s orbit while gathering near stable regions ahead of or behind it.',
+  'asteroid-name': 'One asteroid named Mr. Spock honours a cat, rather than a science-fiction character.',
+  'heritage-sanchi-hill':
+      'The Buddhist monuments at Sanchi sit on a hill about 40 km from Bhopal.',
+  'heritage-sanchi-age': 'Sanchi remained an important Buddhist centre in India for many centuries, until around the 12th century.',
+  'heritage-sanchi-mix': 'Sanchi includes stupas, temples, monasteries and stone pillars at one historic site.',
+  'heritage-sanchi-stupa':
+      'Sanchi’s Great Stupa has a dome more than 36 metres across.',
+  'heritage-sanchi-ashoka': 'Emperor Ashoka helped establish Sanchi as a Buddhist sanctuary in the third century BCE.',
+  'heritage-vav-century': 'Rani-ki-Vav in Gujarat was built in the 11th century as a memorial to a king.',
+  'heritage-vav-water': 'A stepwell stores water underground and lets people descend by stairs to reach it.',
+  'heritage-vav-levels':
+      'Rani-ki-Vav has seven levels of stairs and intricate sculptural panels.',
+  'heritage-vav-depth': 'At Rani-ki-Vav, the deepest stair level reaches a tank about 23 metres below the surface.',
+  'heritage-vav-art': 'Rani-ki-Vav contains hundreds of large sculptures and many smaller carvings.',
 };
 
 class FactDeck {

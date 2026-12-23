@@ -17,12 +17,13 @@ Cards use the planet name as their ID prefix. Sources are NASA Science’s plane
 - [Moon](https://science.nasa.gov/moon/facts/)
 - [Sun](https://science.nasa.gov/sun/facts/)
 - [Comets](https://science.nasa.gov/solar-system/comets/facts/)
+- [Asteroids](https://science.nasa.gov/solar-system/asteroids/facts/)
 - [Ceres](https://science.nasa.gov/dwarf-planets/ceres/facts/) and [Pluto](https://science.nasa.gov/dwarf-planets/pluto/facts/)
 
 ## India's space programme and heritage
 
 - ISRO: [Aryabhata](https://www.isro.gov.in/ISRO_EN/aryabhata_1.html), [experimental satellites](https://www.isro.gov.in/ExperimentalSatellites.html), [Chandrayaan-1 and general FAQ](https://www.isro.gov.in/FAQ.html), [science mission brochure](https://www.isro.gov.in/NSPD2025/assets/pdf/Scientific_Mission-Brochure.pdf), [Chandrayaan-3 mission details](https://www.isro.gov.in/ISRO_EN/Chandrayaan3_Details.html), [propulsion module return](https://www.isro.gov.in/ISRO_EN/Ch3_Propulsion_Module_moved_from_Lunar_orbit_to_Earth_orbit.html), [Vikram Sarabhai](https://www.isro.gov.in/sarabhaiformer.html).
-- UNESCO World Heritage Centre: [Ajanta](https://whc.unesco.org/en/list/242/), [Ellora](https://whc.unesco.org/en/list/243/), [Konark](https://whc.unesco.org/en/list/246/), [Hampi](https://whc.unesco.org/en/list/241/). Cards paraphrase factual details rather than reusing descriptions.
+- UNESCO World Heritage Centre: [Ajanta](https://whc.unesco.org/en/list/242/), [Ellora](https://whc.unesco.org/en/list/243/), [Konark](https://whc.unesco.org/en/list/246/), [Hampi](https://whc.unesco.org/en/list/241/), [Sanchi](https://whc.unesco.org/en/list/524/), and [Rani-ki-Vav](https://whc.unesco.org/en/list/922/). Cards paraphrase factual details rather than reusing descriptions.
 
 ## Earth and animals
 

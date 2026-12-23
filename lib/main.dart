@@ -7,6 +7,7 @@ import 'data/ledger_database.dart';
 import 'data/money.dart';
 import 'design/palette.dart';
 import 'design/scene_art.dart';
+import 'design/sticker_budget_jar.dart';
 import 'design/theme_spec.dart';
 import 'features/insights/insights_screen.dart';
 import 'features/insights/amount_sheet.dart';
@@ -43,6 +44,7 @@ class _PocketPalAppState extends State<PocketPalApp> {
     builder: (_, spec, _) {
       final base = ThemeData(
         useMaterial3: true,
+        fontFamily: spec.isSticker ? 'Bricolage Grotesque' : null,
         brightness: spec.isDark ? Brightness.dark : Brightness.light,
         scaffoldBackgroundColor: spec.background,
         colorScheme:
@@ -75,11 +77,11 @@ class _PocketPalAppState extends State<PocketPalApp> {
           ),
           outlinedButtonTheme: OutlinedButtonThemeData(
             style: OutlinedButton.styleFrom(
+              side: spec.isSticker
+                  ? BorderSide(color: spec.ink, width: 2.5)
+                  : null,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(spec.cornerRadius * .7),
-                side: spec.isSticker
-                    ? BorderSide(color: spec.ink, width: 2.5)
-                    : BorderSide.none,
               ),
             ),
           ),
@@ -412,358 +414,388 @@ class _TodayScreenState extends State<TodayScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: RefreshIndicator(
-        onRefresh: _refresh,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
-          children: [
-            Row(
-              children: [
-                Icon(Icons.auto_awesome_rounded, size: 24, color: violet),
-                const SizedBox(width: 7),
-                const Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'pocket pal',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -1.2,
+    body: CustomPaint(
+      painter: stickerStyle ? const StickerDotPainter() : null,
+      child: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.auto_awesome_rounded, size: 24, color: violet),
+                  const SizedBox(width: 7),
+                  const Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'pocket pal',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -1.2,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                IconButton(
-                  onPressed: _openPip,
-                  tooltip: 'Visit Pip',
-                  icon: const Icon(Icons.pets_outlined),
-                ),
-                IconButton(
-                  onPressed: _openInsights,
-                  tooltip: 'Insights',
-                  icon: const Icon(Icons.insights_rounded),
-                ),
-                IconButton(
-                  onPressed: _openThemes,
-                  tooltip: 'Themes',
-                  icon: const Icon(Icons.palette_outlined),
-                ),
-                if (MediaQuery.sizeOf(context).width < 375 ||
-                    MediaQuery.textScalerOf(context).scale(14) > 16)
                   IconButton(
-                    onPressed: _openSplits,
-                    tooltip: 'Splits',
-                    icon: const Icon(Icons.group_outlined),
-                  )
-                else
-                  TextButton.icon(
-                    onPressed: _openSplits,
-                    icon: const Icon(Icons.group_outlined, size: 19),
-                    label: const Text('Splits'),
+                    onPressed: _openPip,
+                    tooltip: 'Visit Pip',
+                    icon: const Icon(Icons.pets_outlined),
                   ),
-              ],
-            ),
-            SizedBox(height: 16 * spec.spacingDensity),
-            if (_showPipOnToday)
-              InkWell(
-                onTap: _openPip,
-                borderRadius: BorderRadius.circular(spec.cornerRadius),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8 * spec.spacingDensity,
+                  IconButton(
+                    onPressed: _openInsights,
+                    tooltip: 'Insights',
+                    icon: const Icon(Icons.insights_rounded),
                   ),
-                  decoration: BoxDecoration(
-                    color: stickerStyle ? surface : lavender,
-                    borderRadius: BorderRadius.circular(spec.cornerRadius),
-                    border: stickerStyle
-                        ? Border.all(color: ink, width: 2.5)
-                        : null,
-                    boxShadow: stickerStyle
-                        ? [BoxShadow(color: ink, offset: const Offset(4, 4))]
-                        : null,
+                  IconButton(
+                    onPressed: _openThemes,
+                    tooltip: 'Themes',
+                    icon: const Icon(Icons.palette_outlined),
                   ),
-                  child: Row(
-                    children: [
-                      PipPortrait(
-                        key: ValueKey((_reaction, _pipScene)),
-                        scene: _pipScene,
-                        onDone: () {
-                          if (mounted) {
-                            setState(() => _pipScene = PipScene.study);
-                          }
-                        },
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _pipScene == PipScene.income
-                                  ? 'Pip is celebrating'
-                                  : _pipScene == PipScene.bigPayment
-                                  ? 'Pip saw that big bill'
-                                  : _pipScene == PipScene.purchase
-                                  ? 'Pip waves goodbye'
-                                  : 'Pip is studying',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
+                  if (MediaQuery.sizeOf(context).width < 375 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 16)
+                    IconButton(
+                      onPressed: _openSplits,
+                      tooltip: 'Splits',
+                      icon: const Icon(Icons.group_outlined),
+                    )
+                  else
+                    TextButton.icon(
+                      onPressed: _openSplits,
+                      icon: const Icon(Icons.group_outlined, size: 19),
+                      label: const Text('Splits'),
+                    ),
+                ],
+              ),
+              SizedBox(height: 16 * spec.spacingDensity),
+              if (_showPipOnToday)
+                InkWell(
+                  onTap: _openPip,
+                  borderRadius: BorderRadius.circular(spec.cornerRadius),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8 * spec.spacingDensity,
+                    ),
+                    decoration: BoxDecoration(
+                      color: stickerStyle ? surface : lavender,
+                      borderRadius: BorderRadius.circular(spec.cornerRadius),
+                      border: stickerStyle
+                          ? Border.all(color: ink, width: 2.5)
+                          : null,
+                      boxShadow: stickerStyle
+                          ? [BoxShadow(color: ink, offset: const Offset(4, 4))]
+                          : null,
+                    ),
+                    child: Row(
+                      children: [
+                        PipPortrait(
+                          key: ValueKey((_reaction, _pipScene)),
+                          scene: _pipScene,
+                          onDone: () {
+                            if (mounted) {
+                              setState(() => _pipScene = PipScene.study);
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _pipScene == PipScene.income
+                                    ? 'Pip is celebrating'
+                                    : _pipScene == PipScene.bigPayment
+                                    ? 'Pip saw that big bill'
+                                    : _pipScene == PipScene.purchase
+                                    ? 'Pip waves goodbye'
+                                    : 'Pip is studying',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
-                            ),
-                            Text(
-                              'Tap to visit Pip',
-                              style: TextStyle(color: muted, fontSize: 13),
-                            ),
-                          ],
+                              Text(
+                                'Tap to visit Pip',
+                                style: TextStyle(color: muted, fontSize: 13),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.arrow_forward_rounded, color: violet),
+                      ],
+                    ),
+                  ),
+                ),
+              if (_showPipOnToday) SizedBox(height: 14 * spec.spacingDensity),
+              CustomPaint(
+                foregroundPainter:
+                    MediaQuery.sizeOf(context).width >= 370 &&
+                        MediaQuery.textScalerOf(context).scale(14) <= 16
+                    ? SceneArt(spec.name, spec.isDark ? spec.accent : spec.soft)
+                    : null,
+                child: Container(
+                  padding: EdgeInsets.all(22 * spec.spacingDensity),
+                  decoration: themedCardDecoration(heroCard, spec.cornerRadius),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'SPENT THIS MONTH',
+                        style: TextStyle(
+                          color: heroSecondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.7,
                         ),
                       ),
-                      Icon(Icons.arrow_forward_rounded, color: violet),
+                      const SizedBox(height: 13),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AnimatedSwitcher(
+                              duration: _duration(260),
+                              child: FittedBox(
+                                key: ValueKey(_monthSpent),
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  _loading ? '…' : formatPaise(_monthSpent),
+                                  style: TextStyle(
+                                    color: heroForeground,
+                                    fontSize: spec.isSticker ? 43 : 42,
+                                    letterSpacing: -2,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (spec.isSticker &&
+                              _monthlyBudget != null &&
+                              _monthlyBudget! > 0 &&
+                              MediaQuery.sizeOf(context).width >= 375 &&
+                              MediaQuery.textScalerOf(context).scale(14) <=
+                                  15.5) ...[
+                            const SizedBox(width: 6),
+                            StickerBudgetJar(
+                              remaining:
+                                  (_monthlyBudget! - _monthSpent) /
+                                  _monthlyBudget!,
+                              animate: _duration(560) != Duration.zero,
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      if (_monthlyBudget != null) ...[
+                        const SizedBox(height: 8),
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(
+                            end: (_monthSpent / _monthlyBudget!).clamp(
+                              0.0,
+                              1.0,
+                            ),
+                          ),
+                          duration: _duration(420),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, progress, _) => LinearProgressIndicator(
+                            value: progress,
+                            semanticsLabel: 'Monthly budget used',
+                            backgroundColor: stickerStyle
+                                ? ink.withValues(alpha: .22)
+                                : Colors.white24,
+                            color: stickerStyle
+                                ? ink
+                                : _monthSpent > _monthlyBudget!
+                                ? const Color(0xFFFFAB98)
+                                : const Color(0xFF99E5CE),
+                            minHeight: 7,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      Text(
+                        _budgetMessage(),
+                        style: TextStyle(color: heroSecondary, fontSize: 14),
+                      ),
+                      const SizedBox(height: 20),
+                      Divider(
+                        color: stickerStyle ? ink : const Color(0xFF635873),
+                      ),
+                      const SizedBox(height: 9),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'MONEY IN',
+                                  style: TextStyle(
+                                    color: heroSecondary,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.1,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  formatPaise(_monthIncome),
+                                  style: TextStyle(
+                                    color: heroForeground,
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _monthlyBudget == null
+                                      ? 'BUDGET'
+                                      : 'BUDGET LEFT',
+                                  style: TextStyle(
+                                    color: heroSecondary,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.1,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _monthlyBudget == null
+                                      ? 'Not set'
+                                      : formatPaise(
+                                          _monthlyBudget! - _monthSpent,
+                                        ),
+                                  style: TextStyle(
+                                    color: heroForeground,
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
               ),
-            if (_showPipOnToday) SizedBox(height: 14 * spec.spacingDensity),
-            CustomPaint(
-              foregroundPainter:
-                  MediaQuery.sizeOf(context).width >= 370 &&
-                      MediaQuery.textScalerOf(context).scale(14) <= 16
-                  ? SceneArt(spec.name, spec.isDark ? spec.accent : spec.soft)
-                  : null,
-              child: Container(
-                padding: EdgeInsets.all(22 * spec.spacingDensity),
-                decoration: themedCardDecoration(heroCard, spec.cornerRadius),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'SPENT THIS MONTH',
-                      style: TextStyle(
-                        color: heroSecondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.7,
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _setBudget,
+                      icon: const Icon(Icons.tune_rounded, size: 17),
+                      label: Text(
+                        _monthlyBudget == null ? 'Set budget' : 'Edit budget',
                       ),
                     ),
-                    const SizedBox(height: 13),
-                    AnimatedSwitcher(
-                      duration: _duration(260),
-                      child: Text(
-                        _loading ? '…' : formatPaise(_monthSpent),
-                        key: ValueKey(_monthSpent),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _addIncome,
+                      icon: const Icon(Icons.add_rounded, size: 17),
+                      label: const Text('Money in'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  TextButton.icon(
+                    onPressed: _openPerks,
+                    icon: const Icon(Icons.local_offer_outlined, size: 18),
+                    label: const Text('Student perks'),
+                  ),
+                  TextButton.icon(
+                    onPressed: _openBackup,
+                    icon: const Icon(Icons.backup_outlined, size: 18),
+                    label: const Text('Backup & CSV'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Recent spending',
+                      style: TextStyle(
+                        fontSize: 23,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -.7,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      await Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const _ActivityScreen(),
+                        ),
+                      );
+                      if (mounted) await _refresh();
+                    },
+                    child: const Text('All activity'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              if (_error != null)
+                Text(_error!, style: const TextStyle(color: Colors.red))
+              else if (_loading)
+                const Center(child: CircularProgressIndicator())
+              else if (_expenses.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(27),
+                  decoration: themedCardDecoration(surface, themedRadius(25)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'A fresh start ✨',
                         style: TextStyle(
-                          color: heroForeground,
-                          fontSize: 42,
-                          letterSpacing: -2,
+                          fontSize: 19,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    if (_monthlyBudget != null) ...[
-                      const SizedBox(height: 8),
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(
-                          end: (_monthSpent / _monthlyBudget!).clamp(0.0, 1.0),
-                        ),
-                        duration: _duration(420),
-                        curve: Curves.easeOutCubic,
-                        builder: (_, progress, _) => LinearProgressIndicator(
-                          value: progress,
-                          semanticsLabel: 'Monthly budget used',
-                          backgroundColor: stickerStyle
-                              ? ink.withValues(alpha: .22)
-                              : Colors.white24,
-                          color: stickerStyle
-                              ? ink
-                              : _monthSpent > _monthlyBudget!
-                              ? const Color(0xFFFFAB98)
-                              : const Color(0xFF99E5CE),
-                          minHeight: 7,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Log your first expense. No account or bank connection needed.',
+                        style: TextStyle(color: muted),
                       ),
-                      const SizedBox(height: 10),
                     ],
-                    Text(
-                      _budgetMessage(),
-                      style: TextStyle(color: heroSecondary, fontSize: 14),
-                    ),
-                    const SizedBox(height: 20),
-                    Divider(
-                      color: stickerStyle ? ink : const Color(0xFF635873),
-                    ),
-                    const SizedBox(height: 9),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'MONEY IN',
-                                style: TextStyle(
-                                  color: heroSecondary,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.1,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                formatPaise(_monthIncome),
-                                style: TextStyle(
-                                  color: heroForeground,
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _monthlyBudget == null
-                                    ? 'BUDGET'
-                                    : 'BUDGET LEFT',
-                                style: TextStyle(
-                                  color: heroSecondary,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.1,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                _monthlyBudget == null
-                                    ? 'Not set'
-                                    : formatPaise(
-                                        _monthlyBudget! - _monthSpent,
-                                      ),
-                                style: TextStyle(
-                                  color: heroForeground,
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _setBudget,
-                    icon: const Icon(Icons.tune_rounded, size: 17),
-                    label: Text(
-                      _monthlyBudget == null ? 'Set budget' : 'Edit budget',
-                    ),
+                  ),
+                )
+              else
+                ..._expenses.map(
+                  (expense) => _ExpenseTile(
+                    expense: expense,
+                    onEdit: () => _editExpense(expense),
+                    onReflect: () => _reflectOnExpense(expense),
+                    onDelete: () => _deleteExpense(expense),
                   ),
                 ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _addIncome,
-                    icon: const Icon(Icons.add_rounded, size: 17),
-                    label: const Text('Money in'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                TextButton.icon(
-                  onPressed: _openPerks,
-                  icon: const Icon(Icons.local_offer_outlined, size: 18),
-                  label: const Text('Student perks'),
-                ),
-                TextButton.icon(
-                  onPressed: _openBackup,
-                  icon: const Icon(Icons.backup_outlined, size: 18),
-                  label: const Text('Backup & CSV'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Recent spending',
-                    style: TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -.7,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    await Navigator.push<void>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const _ActivityScreen(),
-                      ),
-                    );
-                    if (mounted) await _refresh();
-                  },
-                  child: const Text('All activity'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            if (_error != null)
-              Text(_error!, style: const TextStyle(color: Colors.red))
-            else if (_loading)
-              const Center(child: CircularProgressIndicator())
-            else if (_expenses.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(27),
-                decoration: themedCardDecoration(surface, themedRadius(25)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'A fresh start ✨',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Log your first expense. No account or bank connection needed.',
-                      style: TextStyle(color: muted),
-                    ),
-                  ],
-                ),
-              )
-            else
-              ..._expenses.map(
-                (expense) => _ExpenseTile(
-                  expense: expense,
-                  onEdit: () => _editExpense(expense),
-                  onReflect: () => _reflectOnExpense(expense),
-                  onDelete: () => _deleteExpense(expense),
-                ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     ),
@@ -925,6 +957,8 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
   DateTime _date = DateTime.now();
   String _category = 'food';
   String _method = 'UPI';
+  bool _categoryTouched = false;
+  bool _methodTouched = false;
   bool _saving = false;
   String? _error;
 
@@ -998,6 +1032,25 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
       _category = existing.categoryId;
       _method = existing.method;
       if (widget.existing != null) _date = existing.occurredAt;
+    } else {
+      unawaited(_loadRecentDefaults());
+    }
+  }
+
+  Future<void> _loadRecentDefaults() async {
+    try {
+      final recent = await LedgerDatabase.instance.expenses(limit: 12);
+      if (!mounted) return;
+      for (final entry in recent) {
+        if (entry.splitBillId != null) continue;
+        setState(() {
+          if (!_categoryTouched) _category = entry.categoryId;
+          if (!_methodTouched) _method = entry.method;
+        });
+        return;
+      }
+    } catch (_) {
+      // Defaults remain Food and UPI if the local ledger cannot be read.
     }
   }
 
@@ -1149,7 +1202,10 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
                   (entry) => ChoiceChip(
                     label: Text(entry.value),
                     selected: _category == entry.key,
-                    onSelected: (_) => setState(() => _category = entry.key),
+                    onSelected: (_) => setState(() {
+                      _category = entry.key;
+                      _categoryTouched = true;
+                    }),
                   ),
                 )
                 .toList(),
@@ -1166,7 +1222,10 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
                   (method) => ChoiceChip(
                     label: Text(method),
                     selected: _method == method,
-                    onSelected: (_) => setState(() => _method = method),
+                    onSelected: (_) => setState(() {
+                      _method = method;
+                      _methodTouched = true;
+                    }),
                   ),
                 )
                 .toList(),
