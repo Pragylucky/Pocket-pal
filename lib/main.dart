@@ -67,6 +67,9 @@ class _PocketPalAppState extends State<PocketPalApp> {
             style: FilledButton.styleFrom(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(spec.cornerRadius * .7),
+                side: spec.isSticker
+                    ? BorderSide(color: spec.ink, width: 2.5)
+                    : BorderSide.none,
               ),
             ),
           ),
@@ -74,6 +77,9 @@ class _PocketPalAppState extends State<PocketPalApp> {
             style: OutlinedButton.styleFrom(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(spec.cornerRadius * .7),
+                side: spec.isSticker
+                    ? BorderSide(color: spec.ink, width: 2.5)
+                    : BorderSide.none,
               ),
             ),
           ),
@@ -471,8 +477,14 @@ class _TodayScreenState extends State<TodayScreen> {
                     vertical: 8 * spec.spacingDensity,
                   ),
                   decoration: BoxDecoration(
-                    color: lavender,
+                    color: stickerStyle ? surface : lavender,
                     borderRadius: BorderRadius.circular(spec.cornerRadius),
+                    border: stickerStyle
+                        ? Border.all(color: ink, width: 2.5)
+                        : null,
+                    boxShadow: stickerStyle
+                        ? [BoxShadow(color: ink, offset: const Offset(4, 4))]
+                        : null,
                   ),
                   child: Row(
                     children: [
@@ -520,24 +532,18 @@ class _TodayScreenState extends State<TodayScreen> {
               foregroundPainter:
                   MediaQuery.sizeOf(context).width >= 370 &&
                       MediaQuery.textScalerOf(context).scale(14) <= 16
-                  ? SceneArt(
-                      spec.name,
-                      spec.isDark ? spec.accent : spec.soft,
-                    )
+                  ? SceneArt(spec.name, spec.isDark ? spec.accent : spec.soft)
                   : null,
               child: Container(
                 padding: EdgeInsets.all(22 * spec.spacingDensity),
-                decoration: BoxDecoration(
-                  color: heroCard,
-                  borderRadius: BorderRadius.circular(spec.cornerRadius),
-                ),
+                decoration: themedCardDecoration(heroCard, spec.cornerRadius),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'SPENT THIS MONTH',
                       style: TextStyle(
-                        color: Color(0xFFD6C6EC),
+                        color: heroSecondary,
                         fontSize: 11,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.7,
@@ -549,8 +555,8 @@ class _TodayScreenState extends State<TodayScreen> {
                       child: Text(
                         _loading ? '…' : formatPaise(_monthSpent),
                         key: ValueKey(_monthSpent),
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: heroForeground,
                           fontSize: 42,
                           letterSpacing: -2,
                           fontWeight: FontWeight.w900,
@@ -569,8 +575,12 @@ class _TodayScreenState extends State<TodayScreen> {
                         builder: (_, progress, _) => LinearProgressIndicator(
                           value: progress,
                           semanticsLabel: 'Monthly budget used',
-                          backgroundColor: Colors.white24,
-                          color: _monthSpent > _monthlyBudget!
+                          backgroundColor: stickerStyle
+                              ? ink.withValues(alpha: .22)
+                              : Colors.white24,
+                          color: stickerStyle
+                              ? ink
+                              : _monthSpent > _monthlyBudget!
                               ? const Color(0xFFFFAB98)
                               : const Color(0xFF99E5CE),
                           minHeight: 7,
@@ -581,13 +591,12 @@ class _TodayScreenState extends State<TodayScreen> {
                     ],
                     Text(
                       _budgetMessage(),
-                      style: const TextStyle(
-                        color: Color(0xFFE2D8EE),
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: heroSecondary, fontSize: 14),
                     ),
                     const SizedBox(height: 20),
-                    const Divider(color: Color(0xFF635873)),
+                    Divider(
+                      color: stickerStyle ? ink : const Color(0xFF635873),
+                    ),
                     const SizedBox(height: 9),
                     Row(
                       children: [
@@ -595,10 +604,10 @@ class _TodayScreenState extends State<TodayScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'MONEY IN',
                                 style: TextStyle(
-                                  color: Color(0xFFD6C6EC),
+                                  color: heroSecondary,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: 1.1,
@@ -607,8 +616,8 @@ class _TodayScreenState extends State<TodayScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 formatPaise(_monthIncome),
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: heroForeground,
                                   fontSize: 19,
                                   fontWeight: FontWeight.w900,
                                 ),
@@ -624,8 +633,8 @@ class _TodayScreenState extends State<TodayScreen> {
                                 _monthlyBudget == null
                                     ? 'BUDGET'
                                     : 'BUDGET LEFT',
-                                style: const TextStyle(
-                                  color: Color(0xFFD6C6EC),
+                                style: TextStyle(
+                                  color: heroSecondary,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: 1.1,
@@ -638,8 +647,8 @@ class _TodayScreenState extends State<TodayScreen> {
                                     : formatPaise(
                                         _monthlyBudget! - _monthSpent,
                                       ),
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: heroForeground,
                                   fontSize: 19,
                                   fontWeight: FontWeight.w900,
                                 ),
@@ -726,10 +735,7 @@ class _TodayScreenState extends State<TodayScreen> {
             else if (_expenses.isEmpty)
               Container(
                 padding: const EdgeInsets.all(27),
-                decoration: BoxDecoration(
-                  color: surface,
-                  borderRadius: BorderRadius.circular(themedRadius(25)),
-                ),
+                decoration: themedCardDecoration(surface, themedRadius(25)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -814,10 +820,7 @@ class _ExpenseTile extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 9),
     child: Container(
       padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(themedRadius(21)),
-      ),
+      decoration: themedCardDecoration(surface, themedRadius(21)),
       child: Row(
         children: [
           Container(

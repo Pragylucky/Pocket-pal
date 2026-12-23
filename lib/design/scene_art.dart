@@ -53,6 +53,28 @@ class SceneArt extends CustomPainter {
           );
         }
       }
+    } else if (name == 'Sticker Zine') {
+      final center = Offset(size.width - 31, 29);
+      final burst = Path();
+      for (var i = 0; i < 16; i++) {
+        final angle = math.pi * i / 8;
+        final radius = i.isEven ? 20.0 : 11.0;
+        final point =
+            center + Offset(math.cos(angle), math.sin(angle)) * radius;
+        if (i == 0) {
+          burst.moveTo(point.dx, point.dy);
+        } else {
+          burst.lineTo(point.dx, point.dy);
+        }
+      }
+      canvas.drawPath(burst..close(), Paint()..color = const Color(0xFFFF4FA3));
+      canvas.drawPath(
+        burst,
+        Paint()
+          ..color = const Color(0xFF17121F)
+          ..strokeWidth = 2
+          ..style = PaintingStyle.stroke,
+      );
     } else if (name == 'Mint Garden') {
       for (var i = 0; i < 4; i++) {
         canvas.save();

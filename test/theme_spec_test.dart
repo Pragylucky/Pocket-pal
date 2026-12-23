@@ -10,6 +10,7 @@ void main() {
       expect(restored.name, preset.name);
       expect(restored.background, preset.background);
       expect(restored.fontScale, preset.fontScale);
+      expect(restored.visualStyle, preset.visualStyle);
     }
   });
 
@@ -45,6 +46,12 @@ void main() {
       );
       colors['muted'] = '#766D7C';
       tokens['unknown'] = 1;
+      expect(
+        () => PocketThemeSpec.fromJsonString(jsonEncode(source)),
+        throwsFormatException,
+      );
+      tokens.remove('unknown');
+      tokens['visualStyle'] = 'surprise';
       expect(
         () => PocketThemeSpec.fromJsonString(jsonEncode(source)),
         throwsFormatException,

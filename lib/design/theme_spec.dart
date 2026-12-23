@@ -20,6 +20,7 @@ class PocketThemeSpec {
     required this.cornerRadius,
     required this.spacingDensity,
     required this.motionScale,
+    this.visualStyle = 'standard',
   });
 
   final String name;
@@ -33,6 +34,9 @@ class PocketThemeSpec {
   final double cornerRadius;
   final double spacingDensity;
   final double motionScale;
+
+  /// Only changes decoration. Ledger and navigation behavior stay the same.
+  final String visualStyle;
 
   static final presets = <PocketThemeSpec>[
     const PocketThemeSpec(
@@ -165,9 +169,24 @@ class PocketThemeSpec {
       spacingDensity: 1.15,
       motionScale: 0,
     ),
+    const PocketThemeSpec(
+      name: 'Sticker Zine',
+      background: Color(0xFFB9A6FF),
+      surface: Color(0xFFFBF8FF),
+      ink: Color(0xFF17121F),
+      accent: Color(0xFF831044),
+      soft: Color(0xFFFFE3F0),
+      muted: Color(0xFF493C56),
+      fontScale: 1.04,
+      cornerRadius: 20,
+      spacingDensity: 1.04,
+      motionScale: 1,
+      visualStyle: 'sticker',
+    ),
   ];
 
   bool get isDark => background.computeLuminance() < .25;
+  bool get isSticker => visualStyle == 'sticker';
 
   PocketThemeSpec copyWith({
     String? name,
@@ -181,6 +200,7 @@ class PocketThemeSpec {
     double? cornerRadius,
     double? spacingDensity,
     double? motionScale,
+    String? visualStyle,
   }) => PocketThemeSpec(
     name: name ?? this.name,
     background: background ?? this.background,
@@ -193,6 +213,7 @@ class PocketThemeSpec {
     cornerRadius: cornerRadius ?? this.cornerRadius,
     spacingDensity: spacingDensity ?? this.spacingDensity,
     motionScale: motionScale ?? this.motionScale,
+    visualStyle: visualStyle ?? this.visualStyle,
   );
 
   Map<String, Object> toJson() => {
@@ -211,6 +232,7 @@ class PocketThemeSpec {
       'cornerRadius': cornerRadius,
       'spacingDensity': spacingDensity,
       'motionScale': motionScale,
+      if (visualStyle != 'standard') 'visualStyle': visualStyle,
     },
   };
 
@@ -239,13 +261,15 @@ class PocketThemeSpec {
     if (tokens is! Map<String, dynamic>) {
       throw const FormatException('Missing tokens.');
     }
-    _keys(tokens, {
-      'colors',
-      'fontScale',
-      'cornerRadius',
-      'spacingDensity',
-      'motionScale',
-    });
+    _keysWithOptional(
+      tokens,
+      {'colors', 'fontScale', 'cornerRadius', 'spacingDensity', 'motionScale'},
+      {'visualStyle'},
+    );
+    final visualStyle = tokens['visualStyle'] ?? 'standard';
+    if (visualStyle != 'standard' && visualStyle != 'sticker') {
+      throw const FormatException('Unknown visual style.');
+    }
     final colors = tokens['colors'];
     if (colors is! Map<String, dynamic>) {
       throw const FormatException('Missing colors.');
@@ -268,6 +292,7 @@ class PocketThemeSpec {
         'spacingDensity',
       ),
       motionScale: _number(tokens['motionScale'], 0, 1, 'motionScale'),
+      visualStyle: visualStyle as String,
     );
     if (_contrast(spec.ink, spec.surface) < 4.5 ||
         _contrast(spec.ink, spec.background) < 4.5 ||
@@ -326,6 +351,18 @@ class PocketThemeStore {
 void _keys(Map<String, dynamic> data, Set<String> expected) {
   if (data.keys.toSet().difference(expected).isNotEmpty ||
       expected.difference(data.keys.toSet()).isNotEmpty) {
+    throw const FormatException('Theme has missing or unknown fields.');
+  }
+}
+
+void _keysWithOptional(
+  Map<String, dynamic> data,
+  Set<String> required,
+  Set<String> optional,
+) {
+  final actual = data.keys.toSet();
+  if (actual.difference(required.union(optional)).isNotEmpty ||
+      required.difference(actual).isNotEmpty) {
     throw const FormatException('Theme has missing or unknown fields.');
   }
 }
