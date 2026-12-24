@@ -470,7 +470,12 @@ class _TodayScreenState extends State<TodayScreen> {
                     ),
                 ],
               ),
-              SizedBox(height: 16 * spec.spacingDensity),
+              SizedBox(height: 12 * spec.spacingDensity),
+              if (spec.isSticker) ...[
+                StickerTicker(animate: _duration(300) != Duration.zero),
+                SizedBox(height: 18 * spec.spacingDensity),
+              ] else
+                SizedBox(height: 4 * spec.spacingDensity),
               if (_showPipOnToday)
                 InkWell(
                   onTap: _openPip,
@@ -587,6 +592,8 @@ class _TodayScreenState extends State<TodayScreen> {
                                   (_monthlyBudget! - _monthSpent) /
                                   _monthlyBudget!,
                               animate: _duration(560) != Duration.zero,
+                              reaction: _reaction,
+                              income: _pipScene == PipScene.income,
                             ),
                           ],
                         ],
@@ -697,20 +704,28 @@ class _TodayScreenState extends State<TodayScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _setBudget,
-                      icon: const Icon(Icons.tune_rounded, size: 17),
-                      label: Text(
-                        _monthlyBudget == null ? 'Set budget' : 'Edit budget',
+                    child: StickerPressable(
+                      enabled: spec.isSticker,
+                      animate: _duration(90) != Duration.zero,
+                      child: OutlinedButton.icon(
+                        onPressed: _setBudget,
+                        icon: const Icon(Icons.tune_rounded, size: 17),
+                        label: Text(
+                          _monthlyBudget == null ? 'Set budget' : 'Edit budget',
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 9),
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _addIncome,
-                      icon: const Icon(Icons.add_rounded, size: 17),
-                      label: const Text('Money in'),
+                    child: StickerPressable(
+                      enabled: spec.isSticker,
+                      animate: _duration(90) != Duration.zero,
+                      child: OutlinedButton.icon(
+                        onPressed: _addIncome,
+                        icon: const Icon(Icons.add_rounded, size: 17),
+                        label: const Text('Money in'),
+                      ),
                     ),
                   ),
                 ],
@@ -819,13 +834,17 @@ class _TodayScreenState extends State<TodayScreen> {
               const SizedBox(width: 10),
             ],
             Expanded(
-              child: FilledButton.icon(
-                onPressed: _add,
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 54)),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text(
-                  'Add expense',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+              child: StickerPressable(
+                enabled: spec.isSticker,
+                animate: _duration(90) != Duration.zero,
+                child: FilledButton.icon(
+                  onPressed: _add,
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 54)),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text(
+                    'Add expense',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                  ),
                 ),
               ),
             ),
