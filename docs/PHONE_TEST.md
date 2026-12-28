@@ -24,6 +24,7 @@ Use a fresh test profile and fictional data. Export anything important before ch
 3. Restore the backup and reopen the app. Confirm ₹118.84 spent, ₹56.67 owed, the saved group, one regret, Cheeky and Moonlit Academy.
 4. Preview [the CSV sample](pocket-pal-example.csv). Cancel first. Then import once and preview again. Both rows should be skipped the second time. The sample uses January 2026 dates.
 5. Check All activity for those January purchases. A search for Chai should find the ₹45.50 expense.
+6. In Insights, set a January Food category limit of ₹100. Add or edit a food purchase and check the category progress and over-limit amount. Confirm February has no Food limit until you set one. Export a backup, remove the January limit, restore, and confirm it returns.
 
 ## Check motion and accessibility
 

@@ -29,6 +29,16 @@ const _dealsTableSql = '''
   )
 ''';
 
+const _categoryBudgetsTableSql = '''
+  CREATE TABLE category_budgets (
+    month_key TEXT NOT NULL,
+    category_id TEXT NOT NULL REFERENCES categories(id),
+    amount_paise INTEGER NOT NULL CHECK(amount_paise > 0),
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY(month_key, category_id)
+  )
+''';
+
 Future<void> _seedStudentDeals(Database db) async {
   const checked = '2026-12-22T00:00:00+05:30';
   const deals = <Map<String, String>>[
@@ -346,7 +356,7 @@ class LedgerDatabase {
     final location = path.join(await getDatabasesPath(), 'pocket_pal.db');
     _database = await openDatabase(
       location,
-      version: 8,
+      version: 9,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onUpgrade: (db, oldVersion, _) async {
         if (oldVersion < 2) {
@@ -400,6 +410,7 @@ class LedgerDatabase {
         }
         if (oldVersion < 7) await _createGroups(db);
         if (oldVersion >= 6 && oldVersion < 8) await _seedStudentDeals(db);
+        if (oldVersion < 9) await db.execute(_categoryBudgetsTableSql);
       },
       onCreate: (db, _) async {
         final batch = db.batch();
@@ -487,6 +498,7 @@ class LedgerDatabase {
           )
         ''');
         batch.execute(_dealsTableSql);
+        batch.execute(_categoryBudgetsTableSql);
         batch.execute(
           'CREATE INDEX deals_category_idx ON student_deals(category_id)',
         );
@@ -1401,6 +1413,48 @@ class LedgerDatabase {
       'monthly_budgets',
       where: 'month_key = ?',
       whereArgs: [_monthKey(month)],
+    );
+  }
+
+  Future<Map<String, int>> categoryBudgets(DateTime month) async {
+    final rows = await (await database).query(
+      'category_budgets',
+      columns: ['category_id', 'amount_paise'],
+      where: 'month_key = ?',
+      whereArgs: [_monthKey(month)],
+    );
+    return {
+      for (final row in rows)
+        row['category_id'] as String: row['amount_paise'] as int,
+    };
+  }
+
+  Future<void> setCategoryBudget(
+    DateTime month,
+    String categoryId,
+    int amountPaise,
+  ) async {
+    if (!categories.containsKey(categoryId) ||
+        amountPaise <= 0 ||
+        amountPaise > 99999999999) {
+      throw ArgumentError('Choose a category and positive limit.');
+    }
+    await (await database).insert('category_budgets', {
+      'month_key': _monthKey(month),
+      'category_id': categoryId,
+      'amount_paise': amountPaise,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> clearCategoryBudget(DateTime month, String categoryId) async {
+    if (!categories.containsKey(categoryId)) {
+      throw ArgumentError('Unknown category.');
+    }
+    await (await database).delete(
+      'category_budgets',
+      where: 'month_key = ? AND category_id = ?',
+      whereArgs: [_monthKey(month), categoryId],
     );
   }
 }

@@ -22,6 +22,14 @@ void main() {
           await db.execute(
             'CREATE TABLE people (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL)',
           );
+          await db.execute(
+            'CREATE TABLE categories (id TEXT PRIMARY KEY, name TEXT NOT NULL, sort_order INTEGER NOT NULL)',
+          );
+          await db.insert('categories', {
+            'id': 'food',
+            'name': 'Food & drinks',
+            'sort_order': 0,
+          });
           await db.insert('people', {
             'id': 'a',
             'name': 'Asha',
@@ -39,6 +47,8 @@ void main() {
       await ledger.saveGroup('Class', ['a']);
       expect((await ledger.groups()).single.members, ['a']);
       expect((await ledger.studentDeals()).length, 12);
+      await ledger.setCategoryBudget(DateTime(2026, 1), 'food', 50000);
+      expect((await ledger.categoryBudgets(DateTime(2026, 1)))['food'], 50000);
     },
   );
 }

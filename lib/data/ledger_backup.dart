@@ -10,11 +10,13 @@ class BackupSummary {
     required this.income,
     required this.splits,
     required this.groups,
+    required this.categoryLimits,
   });
   final int expenses;
   final int income;
   final int splits;
   final int groups;
+  final int categoryLimits;
 }
 
 /// A portable snapshot of the complete local ledger. It is not encrypted.
@@ -23,7 +25,7 @@ class LedgerBackup {
 
   static const maxBytes = 20 * 1024 * 1024;
   static const _format = 'pocket-pal-ledger';
-  static const _version = 2;
+  static const _version = 3;
   static const _tables = [
     'accounts',
     'categories',
@@ -36,6 +38,7 @@ class LedgerBackup {
     'split_shares',
     'settlements',
     'monthly_budgets',
+    'category_budgets',
     'app_settings',
   ];
   static const _columns = <String, Set<String>>{
@@ -68,6 +71,12 @@ class LedgerBackup {
       'occurred_at',
     },
     'monthly_budgets': {'month_key', 'amount_paise', 'updated_at'},
+    'category_budgets': {
+      'month_key',
+      'category_id',
+      'amount_paise',
+      'updated_at',
+    },
     'app_settings': {'key', 'value', 'updated_at'},
   };
 
@@ -117,6 +126,7 @@ class LedgerBackup {
           .where((row) => active.contains(row['transaction_id']))
           .length,
       groups: tables['friend_groups']!.length,
+      categoryLimits: tables['category_budgets']!.length,
     );
   }
 
@@ -203,7 +213,11 @@ class LedgerBackup {
     if (table == 'settlements' && row['person_id'] == 'self') {
       throw const FormatException('A settlement needs a friend.');
     }
-    if (table == 'monthly_budgets' &&
+    if (table == 'category_budgets' &&
+        !categories.containsKey(row['category_id'])) {
+      throw const FormatException('Unknown category limit category.');
+    }
+    if ((table == 'monthly_budgets' || table == 'category_budgets') &&
         !RegExp(r'^[0-9]{4}-(0[1-9]|1[0-2])$')
             .hasMatch(row['month_key'] as String)) {
       throw const FormatException('Invalid budget month.');
@@ -218,7 +232,7 @@ class LedgerBackup {
     final data = jsonDecode(source);
     if (data is! Map<String, dynamic> ||
         data['format'] != _format ||
-        !{1, _version}.contains(data['version']) ||
+        !{1, 2, _version}.contains(data['version']) ||
         data['tables'] is! Map<String, dynamic>) {
       throw const FormatException('Not a supported Pocket Pal backup.');
     }
@@ -230,6 +244,14 @@ class LedgerBackup {
       }
       rawTables['friend_groups'] = [];
       rawTables['group_members'] = [];
+    }
+    if ((data['version'] as int) < 3) {
+      if (rawTables.containsKey('category_budgets')) {
+        throw const FormatException(
+          'Unexpected category limits in older backup.',
+        );
+      }
+      rawTables['category_budgets'] = [];
     }
     if (rawTables.keys.toSet().difference(_tables.toSet()).isNotEmpty ||
         _tables.toSet().difference(rawTables.keys.toSet()).isNotEmpty) {

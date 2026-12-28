@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:pocket_pal/data/ledger_database.dart';
 import 'package:pocket_pal/features/insights/insights_screen.dart';
+import 'package:pocket_pal/features/insights/category_limits_screen.dart';
 import 'package:pocket_pal/features/pip/pip_screen.dart';
 import 'package:pocket_pal/main.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -248,5 +249,64 @@ void main() {
     expect(find.text('What went out?'), findsOneWidget);
     expect(find.text('42.75'), findsOneWidget);
     expect((await t.runAsync(() => db.expenses()))!.length, before!.length);
+  });
+
+  testWidgets('category limit can be set and removed from the screen', (
+    t,
+  ) async {
+    final month = DateTime(2017, 5);
+    await t.pumpWidget(MaterialApp(home: CategoryLimitsScreen(month: month)));
+    for (
+      var i = 0;
+      i < 30 && find.text('Food & drinks').evaluate().isEmpty;
+      i++
+    ) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    await t.tap(find.text('Food & drinks'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, '500.25');
+    await t.tap(find.text('Save limit'));
+    for (
+      var i = 0;
+      i < 30 && find.text('Save limit').evaluate().isNotEmpty;
+      i++
+    ) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Save limit'), findsNothing);
+    expect((await t.runAsync(() => db.categoryBudgets(month)))!['food'], 50025);
+    for (
+      var i = 0;
+      i < 30 && find.textContaining('of ₹500.25').evaluate().isEmpty;
+      i++
+    ) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.textContaining('of ₹500.25'), findsOneWidget);
+    await t.tap(find.text('Food & drinks').first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Remove limit'));
+    for (
+      var i = 0;
+      i < 30 && find.text('Remove limit').evaluate().isNotEmpty;
+      i++
+    ) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Remove limit'), findsNothing);
+    expect((await t.runAsync(() => db.categoryBudgets(month)))!, isEmpty);
   });
 }

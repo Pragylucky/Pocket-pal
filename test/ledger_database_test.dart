@@ -139,6 +139,33 @@ void main() {
     },
   );
 
+  test(
+    'category limits are monthly and independent of overall budget',
+    () async {
+      final ledger = LedgerDatabase.instance;
+      final january = DateTime(2018, 1);
+      final february = DateTime(2018, 2);
+      await ledger.setCategoryBudget(january, 'food', 50000);
+      await ledger.setCategoryBudget(january, 'travel', 20000);
+      await ledger.setCategoryBudget(february, 'food', 60000);
+      expect(await ledger.categoryBudgets(january), {
+        'food': 50000,
+        'travel': 20000,
+      });
+      await ledger.clearCategoryBudget(january, 'food');
+      expect(await ledger.categoryBudgets(january), {'travel': 20000});
+      expect(await ledger.categoryBudgets(february), {'food': 60000});
+      await expectLater(
+        ledger.setCategoryBudget(january, 'missing', 100),
+        throwsArgumentError,
+      );
+      await expectLater(
+        ledger.setCategoryBudget(january, 'food', 0),
+        throwsArgumentError,
+      );
+    },
+  );
+
   test('backdated income moves between monthly totals when edited', () async {
     final ledger = LedgerDatabase.instance;
     final april = DateTime(2024, 4);

@@ -5,6 +5,7 @@ import '../../data/money.dart';
 import '../../design/palette.dart';
 import '../perks/perks_screen.dart';
 import 'amount_sheet.dart';
+import 'category_limits_screen.dart';
 
 class InsightsScreen extends StatefulWidget {
   const InsightsScreen({super.key});
@@ -17,6 +18,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
   InsightsSnapshot? _snapshot;
   int _income = 0;
   int? _budget;
+  Map<String, int> _categoryLimits = const {};
   int _previousSpent = 0;
   Set<String> _dealCategories = const {};
   List<RegretPattern> _repeatReasons = const [];
@@ -42,6 +44,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       final snapshot = await db.insightsForMonth(month);
       final income = await db.monthIncome(month);
       final budget = await db.monthlyBudget(month);
+      final categoryLimits = await db.categoryBudgets(month);
       final previousSpent = await db.monthSpent(
         DateTime(month.year, month.month - 1),
       );
@@ -52,6 +55,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           _snapshot = snapshot;
           _income = income;
           _budget = budget;
+          _categoryLimits = categoryLimits;
           _previousSpent = previousSpent;
           _dealCategories = deals.map((deal) => deal.categoryId).toSet();
           _repeatReasons = repeatReasons;
@@ -249,6 +253,22 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   'Where it went',
                   style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
                 ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      await Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CategoryLimitsScreen(month: _month),
+                        ),
+                      );
+                      if (mounted) await _load();
+                    },
+                    icon: const Icon(Icons.tune_rounded, size: 18),
+                    label: const Text('Set category limits'),
+                  ),
+                ),
                 const SizedBox(height: 10),
                 Container(
                   padding: EdgeInsets.all(themedSpacing(20)),
@@ -292,6 +312,26 @@ class _InsightsScreenState extends State<InsightsScreen> {
                                         backgroundColor: lavender,
                                       ),
                                     ),
+                                    if (_categoryLimits[entry.key]
+                                        case final limit?)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 7),
+                                        child: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(
+                                            entry.value > limit
+                                                ? '${formatPaise(entry.value - limit)} over ${formatPaise(limit)} limit'
+                                                : '${formatPaise(limit - entry.value)} left of ${formatPaise(limit)} limit',
+                                            style: TextStyle(
+                                              color: entry.value > limit
+                                                  ? const Color(0xFFD95074)
+                                                  : muted,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     if (_dealCategories.contains(entry.key))
                                       Align(
                                         alignment: Alignment.centerLeft,

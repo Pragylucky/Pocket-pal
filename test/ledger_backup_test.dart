@@ -120,6 +120,7 @@ void main() {
     old['version'] = 1;
     old['tables'].remove('friend_groups');
     old['tables'].remove('group_members');
+    old['tables'].remove('category_budgets');
     await LedgerBackup.restoreJson(jsonEncode(old));
     expect(await db.groups(), isEmpty);
     expect((await db.friendBalances())[b.id], 33);
@@ -151,6 +152,33 @@ void main() {
       expect((await db.splitShares(bill))[friend.id], 50);
       await LedgerBackup.restoreJson(source);
       expect(await db.splitShares(bill), isEmpty);
+    },
+  );
+
+  test(
+    'category limits round trip and older backups restore without them',
+    () async {
+      final db = LedgerDatabase.instance;
+      final month = DateTime(2021, 7);
+      await db.setCategoryBudget(month, 'food', 50000);
+      final source = await LedgerBackup.exportJson();
+      expect(LedgerBackup.inspect(source).categoryLimits, 1);
+      await db.clearCategoryBudget(month, 'food');
+      await LedgerBackup.restoreJson(source);
+      expect((await db.categoryBudgets(month))['food'], 50000);
+
+      final malformed = jsonDecode(source) as Map<String, dynamic>;
+      malformed['tables']['category_budgets'][0]['category_id'] = 'unknown';
+      expect(
+        () => LedgerBackup.inspect(jsonEncode(malformed)),
+        throwsFormatException,
+      );
+
+      final old = jsonDecode(source) as Map<String, dynamic>;
+      old['version'] = 2;
+      old['tables'].remove('category_budgets');
+      await LedgerBackup.restoreJson(jsonEncode(old));
+      expect(await db.categoryBudgets(month), isEmpty);
     },
   );
 }

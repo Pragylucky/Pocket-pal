@@ -1,6 +1,6 @@
 # Pocket Pal privacy and local data
 
-Pocket Pal works offline without an account. The app stores spending, income, notes, ratings, names you enter for friends, shared bills, groups, settlements, budgets, theme settings and Pip preferences in a local SQLite database. It does not connect to banks, read SMS, monitor notifications or upload the ledger to a Pocket Pal server. It includes no advertising or analytics SDK.
+Pocket Pal works offline without an account. The app stores spending, income, notes, ratings, names you enter for friends, shared bills, groups, settlements, monthly budgets, category limits, theme settings and Pip preferences in a local SQLite database. It does not connect to banks, read SMS, monitor notifications or upload the ledger to a Pocket Pal server. It includes no advertising or analytics SDK.
 
 ## Files and links
 
