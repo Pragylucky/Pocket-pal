@@ -84,16 +84,22 @@ class StickerAmountPad extends StatelessWidget {
                       child: child,
                     ),
                   ),
-                  child: Text(
-                    value.text.isEmpty ? '0' : value.text,
+                  child: Align(
                     key: ValueKey(value.text),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 48,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -2,
-                      color: ink,
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        value.text.isEmpty ? '0' : value.text,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 48,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -2,
+                          color: ink,
+                        ),
+                      ),
                     ),
                   ),
                 ),

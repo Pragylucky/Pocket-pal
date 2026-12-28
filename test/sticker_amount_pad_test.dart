@@ -46,4 +46,28 @@ void main() {
     await tester.pump();
     expect(controller.text, '');
   });
+
+  testWidgets('long amount fits a narrow phone without clipping', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = TextEditingController(text: '999999999.99');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StickerAmountPad(
+            controller: controller,
+            enabled: true,
+            animate: false,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('999999999.99'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
