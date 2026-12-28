@@ -209,6 +209,7 @@ void main() {
     final ledger = LedgerDatabase.instance;
     final month = DateTime.now();
     final before = await ledger.monthSpent(month);
+    final foodBefore = (await ledger.monthSpentByCategory(month))['food'] ?? 0;
     final friend = await ledger.addPerson('Aarav');
 
     final selfPaidId = await ledger.addSplitBill(
@@ -220,6 +221,10 @@ void main() {
       note: 'Dinner',
     );
     expect(await ledger.monthSpent(month), before + 5001);
+    expect(
+      (await ledger.monthSpentByCategory(month))['food'],
+      foodBefore + 5001,
+    );
     expect((await ledger.friendBalances())[friend.id], 5000);
     expect((await ledger.splitBills()).first.id, selfPaidId);
 

@@ -10,8 +10,10 @@ import 'design/scene_art.dart';
 import 'design/sticker_budget_jar.dart';
 import 'design/sticker_amount_pad.dart';
 import 'design/sticker_week_bars.dart';
+import 'design/sticker_category_meters.dart';
 import 'design/theme_spec.dart';
 import 'features/insights/insights_screen.dart';
+import 'features/insights/category_limits_screen.dart';
 import 'features/insights/amount_sheet.dart';
 import 'features/backup/backup_screen.dart';
 import 'features/pip/pip_screen.dart';
@@ -174,6 +176,8 @@ class _TodayScreenState extends State<TodayScreen> {
   int _monthSpent = 0;
   int _monthIncome = 0;
   List<int> _weekSpending = List.filled(7, 0);
+  Map<String, int> _categorySpending = const {};
+  Map<String, int> _categoryLimits = const {};
   int? _monthlyBudget;
   bool _loading = true;
   String? _error;
@@ -265,6 +269,11 @@ class _TodayScreenState extends State<TodayScreen> {
       final weekSpending = await LedgerDatabase.instance.spendingLast7Days(
         DateTime.now(),
       );
+      final categorySpending = await LedgerDatabase.instance
+          .monthSpentByCategory(DateTime.now());
+      final categoryLimits = await LedgerDatabase.instance.categoryBudgets(
+        DateTime.now(),
+      );
       final budget = await LedgerDatabase.instance.monthlyBudget(
         DateTime.now(),
       );
@@ -277,6 +286,8 @@ class _TodayScreenState extends State<TodayScreen> {
         _monthSpent = spent;
         _monthIncome = income;
         _weekSpending = weekSpending;
+        _categorySpending = categorySpending;
+        _categoryLimits = categoryLimits;
         _monthlyBudget = budget;
         _showPipOnToday = showPip != 'false';
         _loading = false;
@@ -799,6 +810,22 @@ class _TodayScreenState extends State<TodayScreen> {
                   today: DateTime.now(),
                   spending: _weekSpending,
                   animate: _duration(450) != Duration.zero,
+                ),
+                const SizedBox(height: 16),
+                StickerCategoryMeters(
+                  spent: _categorySpending,
+                  limits: _categoryLimits,
+                  animate: _duration(500) != Duration.zero,
+                  onOpen: () async {
+                    await Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            CategoryLimitsScreen(month: DateTime.now()),
+                      ),
+                    );
+                    if (mounted) await _refresh();
+                  },
                 ),
                 const SizedBox(height: 16),
               ],
