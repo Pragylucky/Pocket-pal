@@ -96,7 +96,7 @@ Theme Studio includes eleven original presets, a visual palette editor, controls
 3. Add sourced offline facts, verified student deals and more import formats.
 4. Test accessibility, performance, migrations, and release builds on real Android and iOS devices.
 
-GitHub Actions compiles a **debug APK artifact** for development testing. A signed release APK will be provided as a GitHub release asset when Android testing is complete. iOS distribution requires a separate Apple-supported route; an APK cannot install on iPhone.
+GitHub Actions compiles a **debug APK artifact** for development testing. Android release builds now require the owner’s private signing key; see the [release checklist](docs/RELEASE.md). A signed release APK will be provided as a GitHub release asset when Android testing is complete. iOS distribution requires a separate Apple-supported route; an APK cannot install on iPhone.
 
 ## Contributing
 
