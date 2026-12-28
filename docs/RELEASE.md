@@ -27,6 +27,6 @@ The repository's CI only checks an **unsigned iOS simulator compile**. It does n
 ## Before a public release
 
 - Complete [phone tests](PHONE_TEST.md) on real Android and iOS devices, including offline use, backup/restore, large ledgers, accessibility, Sticker Zine motion, and upgrades between builds.
-- Replace any remaining template icons and review store listing screenshots with fictional data.
+- Review the Pip launcher icon at phone size and prepare store listing screenshots with fictional data.
 - Review the bundled deal links and their checked dates in [the deal register](DEAL_SOURCES.md).
 - Confirm `PRIVACY.md`, app version, release notes, signed artifact, checksum and source commit match.

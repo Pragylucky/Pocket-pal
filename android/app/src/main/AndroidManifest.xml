@@ -5,7 +5,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="Pocket Pal"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/pocket_pal_launcher">
         <activity
             android:name=".MainActivity"
             android:exported="true"
