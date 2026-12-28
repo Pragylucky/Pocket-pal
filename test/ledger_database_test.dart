@@ -92,6 +92,40 @@ void main() {
   });
 
   test(
+    'seven-day chart uses local dates and only personal split shares',
+    () async {
+      final ledger = LedgerDatabase.instance;
+      final today = DateTime(2019, 1, 7);
+      final before = await ledger.spendingLast7Days(today);
+      await ledger.addExpense(
+        amountPaise: 1234,
+        categoryId: 'food',
+        method: 'Cash',
+        occurredAt: DateTime(2019, 1, 1, 23, 30),
+      );
+      final friend = await ledger.addPerson('Week chart friend');
+      await ledger.addSplitBill(
+        totalPaise: 9000,
+        categoryId: 'travel',
+        method: 'UPI',
+        payerId: 'self',
+        shares: {'self': 3000, friend.id: 6000},
+        occurredAt: DateTime(2019, 1, 2, 9),
+      );
+      await ledger.addIncome(
+        amountPaise: 7000,
+        method: 'UPI',
+        occurredAt: DateTime(2019, 1, 2, 12),
+      );
+      final after = await ledger.spendingLast7Days(today);
+      expect(after.length, 7);
+      expect(after[0], before[0] + 1234);
+      expect(after[1], before[1] + 3000);
+      expect(after.skip(2), before.skip(2));
+    },
+  );
+
+  test(
     'removing a historical monthly budget leaves other months intact',
     () async {
       final ledger = LedgerDatabase.instance;

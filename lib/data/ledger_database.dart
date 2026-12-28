@@ -1211,6 +1211,39 @@ class LedgerDatabase {
     return rows.first['total'] as int;
   }
 
+  /// Personal expense totals by local calendar day, oldest first.
+  Future<List<int>> spendingLast7Days(DateTime today) async {
+    final first = DateTime(today.year, today.month, today.day - 6);
+    final after = DateTime(today.year, today.month, today.day + 1);
+    final rows = await (await database).rawQuery(
+      '''
+      SELECT t.occurred_at,
+             CASE WHEN b.id IS NULL THEN t.amount_paise
+                  ELSE COALESCE(s.amount_paise, 0) END AS personal_paise
+      FROM transactions t
+      LEFT JOIN split_bills b ON b.transaction_id = t.id
+      LEFT JOIN split_shares s ON s.bill_id = b.id AND s.person_id = 'self'
+      WHERE t.kind = 'expense' AND t.deleted_at IS NULL
+        AND t.occurred_at >= ? AND t.occurred_at < ?
+    ''',
+      [first.toUtc().toIso8601String(), after.toUtc().toIso8601String()],
+    );
+    final totals = List<int>.filled(7, 0);
+    final anchor = DateTime.utc(first.year, first.month, first.day);
+    for (final row in rows) {
+      final local = DateTime.parse(row['occurred_at'] as String).toLocal();
+      final index = DateTime.utc(
+        local.year,
+        local.month,
+        local.day,
+      ).difference(anchor).inDays;
+      if (index >= 0 && index < 7) {
+        totals[index] += row['personal_paise'] as int;
+      }
+    }
+    return totals;
+  }
+
   Future<int> monthIncome(DateTime month) async {
     final db = await database;
     final start = DateTime(month.year, month.month).toUtc().toIso8601String();

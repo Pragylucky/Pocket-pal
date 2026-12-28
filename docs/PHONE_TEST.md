@@ -33,5 +33,6 @@ Use a fresh test profile and fictional data. Export anything important before ch
 - Time five ordinary purchases from tapping Add expense to seeing Saved. Record the median and any missed taps. The target is under five seconds. Use a release or profile build for final animation performance testing.
 - Apply Sticker Zine, open Add expense, enter `42.75` using its on-screen pad, delete and re-enter the last digit, then save using the button above the category choices. Check the selected category and payment method shown on that button. Repeat with system reduced motion and with theme motion at zero; the amount must remain readable and usable.
 - On a compact phone, scroll the Sticker Zine expense sheet to change category, payment, date and note. Confirm the save button updates its category and payment label before you save. Also open Money in and monthly budget to check their Sticker Zine pads.
+- In Sticker Zine, tap each bar of the last-seven-days chart to inspect its exact personal-spending total. Add a split bill, check that only your own share appears on its day, then edit the bill date and confirm the chart moves that share. No-spend days should show zero. Test the chart with large system text.
 
 When reporting a problem, include the phone model, OS, build commit, theme, steps and expected versus observed result. Use fictional data in screenshots.

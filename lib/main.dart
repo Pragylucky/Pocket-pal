@@ -9,6 +9,7 @@ import 'design/palette.dart';
 import 'design/scene_art.dart';
 import 'design/sticker_budget_jar.dart';
 import 'design/sticker_amount_pad.dart';
+import 'design/sticker_week_bars.dart';
 import 'design/theme_spec.dart';
 import 'features/insights/insights_screen.dart';
 import 'features/insights/amount_sheet.dart';
@@ -143,6 +144,7 @@ class _TodayScreenState extends State<TodayScreen> {
   List<ExpenseRecord> _expenses = const [];
   int _monthSpent = 0;
   int _monthIncome = 0;
+  List<int> _weekSpending = List.filled(7, 0);
   int? _monthlyBudget;
   bool _loading = true;
   String? _error;
@@ -177,6 +179,9 @@ class _TodayScreenState extends State<TodayScreen> {
       final expenses = await LedgerDatabase.instance.expenses(limit: 30);
       final spent = await LedgerDatabase.instance.monthSpent(DateTime.now());
       final income = await LedgerDatabase.instance.monthIncome(DateTime.now());
+      final weekSpending = await LedgerDatabase.instance.spendingLast7Days(
+        DateTime.now(),
+      );
       final budget = await LedgerDatabase.instance.monthlyBudget(
         DateTime.now(),
       );
@@ -188,6 +193,7 @@ class _TodayScreenState extends State<TodayScreen> {
         _expenses = expenses;
         _monthSpent = spent;
         _monthIncome = income;
+        _weekSpending = weekSpending;
         _monthlyBudget = budget;
         _showPipOnToday = showPip != 'false';
         _loading = false;
@@ -702,6 +708,14 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
               ),
               const SizedBox(height: 10),
+              if (spec.isSticker) ...[
+                StickerWeekBars(
+                  today: DateTime.now(),
+                  spending: _weekSpending,
+                  animate: _duration(450) != Duration.zero,
+                ),
+                const SizedBox(height: 16),
+              ],
               Row(
                 children: [
                   Expanded(
