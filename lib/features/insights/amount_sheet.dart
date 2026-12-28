@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/ledger_database.dart';
 import '../../data/money.dart';
 import '../../design/palette.dart';
+import '../../design/sticker_amount_pad.dart';
+import '../../design/theme_spec.dart';
 
 class IncomeSheet extends StatelessWidget {
   const IncomeSheet({this.entry, super.key});
@@ -200,29 +202,41 @@ class _AmountSheetState extends State<_AmountSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _amount,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
-              ],
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _save(),
-              style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900),
-              decoration: InputDecoration(
-                prefixText: '₹ ',
-                hintText: '0',
-                filled: true,
-                fillColor: lavender,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(themedRadius(20)),
-                  borderSide: BorderSide.none,
+            if (stickerStyle)
+              StickerAmountPad(
+                controller: _amount,
+                enabled: !_saving,
+                animate:
+                    !MediaQuery.disableAnimationsOf(context) &&
+                    PocketThemeStore.instance.active.value.motionScale > 0,
+              )
+            else
+              TextField(
+                controller: _amount,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
+                ],
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _save(),
+                style: const TextStyle(
+                  fontSize: 36,
+                  fontWeight: FontWeight.w900,
+                ),
+                decoration: InputDecoration(
+                  prefixText: '₹ ',
+                  hintText: '0',
+                  filled: true,
+                  fillColor: lavender,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(themedRadius(20)),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
               ),
-            ),
             if (!isBudget) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(

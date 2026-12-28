@@ -8,6 +8,7 @@ import 'data/money.dart';
 import 'design/palette.dart';
 import 'design/scene_art.dart';
 import 'design/sticker_budget_jar.dart';
+import 'design/sticker_amount_pad.dart';
 import 'design/theme_spec.dart';
 import 'features/insights/insights_screen.dart';
 import 'features/insights/amount_sheet.dart';
@@ -1186,32 +1187,83 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _amount,
-            autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
-            ],
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _save(),
-            style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900),
-            decoration: InputDecoration(
-              prefixText: '₹ ',
-              hintText: '0',
-              suffixIcon: IconButton(
-                tooltip: 'Paste payment amount from copied text',
-                onPressed: _saving ? null : _pasteAmount,
-                icon: const Icon(Icons.content_paste_rounded),
+          if (stickerStyle)
+            StickerAmountPad(
+              controller: _amount,
+              enabled: !_saving,
+              animate:
+                  !MediaQuery.disableAnimationsOf(context) &&
+                  PocketThemeStore.instance.active.value.motionScale > 0,
+              onPaste: _pasteAmount,
+            )
+          else
+            TextField(
+              controller: _amount,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
-              filled: true,
-              fillColor: lavender,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(themedRadius(20)),
-                borderSide: BorderSide.none,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
+              ],
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900),
+              decoration: InputDecoration(
+                prefixText: '₹ ',
+                hintText: '0',
+                suffixIcon: IconButton(
+                  tooltip: 'Paste payment amount from copied text',
+                  onPressed: _saving ? null : _pasteAmount,
+                  icon: const Icon(Icons.content_paste_rounded),
+                ),
+                filled: true,
+                fillColor: lavender,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(themedRadius(20)),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
-          ),
+          if (stickerStyle) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: StickerPressable(
+                enabled: true,
+                animate:
+                    !MediaQuery.disableAnimationsOf(context) &&
+                    PocketThemeStore.instance.active.value.motionScale > 0,
+                child: FilledButton(
+                  onPressed: _saving ? null : _save,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: violet,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                  ),
+                  child: Text(
+                    _saving
+                        ? 'Saving…'
+                        : widget.existing == null
+                        ? 'Drop it in the jar · ${categories[_category]} · $_method'
+                        : 'Save changes · ${categories[_category]} · $_method',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Change category, payment, date or note below before saving.',
+              style: TextStyle(color: muted, fontSize: 12),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 9),
+                child: Text(_error!, style: const TextStyle(color: Colors.red)),
+              ),
+          ],
           const SizedBox(height: 17),
           const Text('Category', style: TextStyle(fontWeight: FontWeight.w800)),
           Wrap(
@@ -1267,29 +1319,30 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
               hintText: 'e.g. Chai after class',
             ),
           ),
-          if (_error != null)
+          if (!stickerStyle && _error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 9),
               child: Text(_error!, style: const TextStyle(color: Colors.red)),
             ),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _saving ? null : _save,
-              style: FilledButton.styleFrom(
-                backgroundColor: violet,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              child: Text(
-                _saving
-                    ? 'Saving…'
-                    : widget.existing == null
-                    ? 'Save expense'
-                    : 'Save changes',
-                style: const TextStyle(fontWeight: FontWeight.w900),
+          if (!stickerStyle)
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _saving ? null : _save,
+                style: FilledButton.styleFrom(
+                  backgroundColor: violet,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: Text(
+                  _saving
+                      ? 'Saving…'
+                      : widget.existing == null
+                      ? 'Save expense'
+                      : 'Save changes',
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
               ),
             ),
-          ),
         ],
       ),
     ),
