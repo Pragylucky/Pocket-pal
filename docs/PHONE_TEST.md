@@ -35,4 +35,10 @@ Use a fresh test profile and fictional data. Export anything important before ch
 - On a compact phone, scroll the Sticker Zine expense sheet to change category, payment, date and note. Confirm the save button updates its category and payment label before you save. Also open Money in and monthly budget to check their Sticker Zine pads.
 - In Sticker Zine, tap each bar of the last-seven-days chart to inspect its exact personal-spending total. Add a split bill, check that only your own share appears on its day, then edit the bill date and confirm the chart moves that share. No-spend days should show zero. Test the chart with large system text.
 
+## Check Android text sharing
+
+1. In another app, share plain text such as `Paid ₹42.75 at campus cafe` to Pocket Pal. On a cold launch and with Pocket Pal already open, confirm it asks you to choose ₹42.75 and then opens an editable expense form.
+2. Cancel from the amount chooser and check that nothing was added. Try two labelled rupee amounts and confirm you can select the correct one. Try text without `₹`, `INR` or `Rs`; the app should let you enter an amount manually.
+3. Save a shared amount only after reviewing category, method and date. Check that the original shared message and sender details do not appear in the ledger or backup.
+
 When reporting a problem, include the phone model, OS, build commit, theme, steps and expected versus observed result. Use fictional data in screenshots.

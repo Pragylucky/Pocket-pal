@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:pocket_pal/data/ledger_database.dart';
 import 'package:pocket_pal/features/insights/insights_screen.dart';
 import 'package:pocket_pal/features/pip/pip_screen.dart';
@@ -199,5 +200,53 @@ void main() {
     );
     expect(chip('Travel').selected, isTrue);
     expect(chip('Cash').selected, isTrue);
+  });
+
+  testWidgets('shared text asks for confirmation and prefills without saving', (
+    t,
+  ) async {
+    const channel = MethodChannel('pocket_pal/shared_text');
+    var pending = 'Paid ₹42.75 at campus cafe';
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method != 'takePendingShare') return null;
+      final value = pending;
+      pending = '';
+      return value.isEmpty ? null : value;
+    });
+    addTearDown(
+      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final before = await t.runAsync(() => db.expenses());
+    await t.pumpWidget(const MaterialApp(home: TodayScreen()));
+    for (
+      var i = 0;
+      i < 30 && find.text('Choose payment amount').evaluate().isEmpty;
+      i++
+    ) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Choose payment amount'), findsOneWidget);
+    await t.tap(find.text('₹42.75'));
+    for (
+      var i = 0;
+      i < 30 && find.text('What went out?').evaluate().isEmpty;
+      i++
+    ) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('What went out?'), findsOneWidget);
+    expect(find.text('42.75'), findsOneWidget);
+    expect((await t.runAsync(() => db.expenses()))!.length, before!.length);
   });
 }

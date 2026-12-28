@@ -27,7 +27,7 @@ Read [Privacy and local data](PRIVACY.md) before using real records.
 
 - All records are local in SQLite. Amounts are integer paise, never floating point.
 - Expenses and reflections have separate linked rows. Splits reference their source transaction and use exact paise shares.
-- The app does not ask for banking credentials, read SMS, or collect other apps' notifications.
+- The app does not ask for banking credentials, read SMS, or collect other apps' notifications. Android text sharing runs only when you explicitly choose Pocket Pal in a share sheet.
 - Theme JSON and ledger backup files are imported/exported only by explicit user action. Optional sync will also require explicit action when implemented.
 
 ## Everyday use
@@ -39,6 +39,7 @@ Read [Privacy and local data](PRIVACY.md) before using real records.
 - New individual expenses reuse the category and payment method from your most recent individual purchase. You can change either before saving.
 - Sticker Zine uses an on-screen amount pad for expenses, income and budgets. Tap digits, decimal or backspace; its expense button shows the current category and payment method. Scroll below it to change those defaults, the date or the note before saving. Other themes use the device keyboard.
 - Copy payment text, then tap the paste icon by the expense amount to choose a detected rupee amount. Review the entry and save; no raw copied text is stored.
+- On Android, you can also use another app’s **Share → Pocket Pal** action for plain text containing a labelled rupee amount. Pocket Pal asks you to choose the amount, opens an editable expense form, and saves only after you confirm. iOS currently uses the manual and paste flow; no iOS share extension is included yet.
 - Money in also defaults to today and can be logged or corrected for an earlier date.
 - Open **All activity** to search notes, categories, payment methods and reason tags. Filter by income, expenses, splits or regret. Use the entry menu to correct income or rate a purchase.
 - Filter activity by month. Insights show each month's spending, income, budget progress, a comparison with the previous month and spending totals by reflection rating.

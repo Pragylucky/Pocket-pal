@@ -26,6 +26,35 @@ void main() {
   runApp(const PocketPalApp());
 }
 
+const _sharedTextChannel = MethodChannel('pocket_pal/shared_text');
+
+Future<int?> _choosePaymentAmount(BuildContext context, List<int> amounts) =>
+    showDialog<int>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: const Text('Choose payment amount'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Check the amount against your receipt before saving.'),
+            for (final amount in amounts)
+              ListTile(
+                title: Text(formatPaise(amount)),
+                trailing: const Icon(Icons.arrow_forward_rounded),
+                onTap: () => Navigator.pop(dialog, amount),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+
 class PocketPalApp extends StatefulWidget {
   const PocketPalApp({super.key});
 
@@ -151,11 +180,65 @@ class _TodayScreenState extends State<TodayScreen> {
   int _reaction = 0;
   PipScene _pipScene = PipScene.study;
   bool _showPipOnToday = true;
+  bool _handlingSharedText = false;
 
   @override
   void initState() {
     super.initState();
     _refresh();
+    _sharedTextChannel.setMethodCallHandler((call) async {
+      if (call.method == 'sharedTextAvailable') {
+        await _consumeSharedText();
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _consumeSharedText());
+  }
+
+  @override
+  void dispose() {
+    _sharedTextChannel.setMethodCallHandler(null);
+    super.dispose();
+  }
+
+  Future<void> _consumeSharedText() async {
+    if (!mounted || _handlingSharedText) return;
+    _handlingSharedText = true;
+    try {
+      while (mounted) {
+        final raw = await _sharedTextChannel.invokeMethod<String>(
+          'takePendingShare',
+        );
+        if (raw == null) break;
+        final amounts = receiptAmounts(raw);
+        if (!mounted) break;
+        if (amounts.isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No rupee amount found. Enter it manually.'),
+            ),
+          );
+          await _add();
+        } else {
+          final selected = await _choosePaymentAmount(context, amounts);
+          if (!mounted) break;
+          if (selected != null) await _add(null, selected);
+        }
+      }
+    } on MissingPluginException {
+      // Android is the only platform with an incoming text share target.
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not open shared text. Enter the amount manually.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      _handlingSharedText = false;
+    }
   }
 
   PocketThemeSpec get spec => PocketThemeStore.instance.active.value;
@@ -244,7 +327,7 @@ class _TodayScreenState extends State<TodayScreen> {
     if (mounted && selected != null) await _add(selected);
   }
 
-  Future<void> _add([ExpenseRecord? template]) async {
+  Future<void> _add([ExpenseRecord? template, int? initialAmountPaise]) async {
     final saved = await showModalBottomSheet<(String, int)>(
       context: context,
       isScrollControlled: true,
@@ -252,7 +335,10 @@ class _TodayScreenState extends State<TodayScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => AddExpenseSheet(template: template),
+      builder: (_) => AddExpenseSheet(
+        template: template,
+        initialAmountPaise: initialAmountPaise,
+      ),
     );
     if (!mounted || saved == null) {
       return;
@@ -978,9 +1064,15 @@ class _ExpenseTile extends StatelessWidget {
 }
 
 class AddExpenseSheet extends StatefulWidget {
-  const AddExpenseSheet({this.existing, this.template, super.key});
+  const AddExpenseSheet({
+    this.existing,
+    this.template,
+    this.initialAmountPaise,
+    super.key,
+  });
   final ExpenseRecord? template;
   final ExpenseRecord? existing;
+  final int? initialAmountPaise;
   @override
   State<AddExpenseSheet> createState() => _AddExpenseSheetState();
 }
@@ -1007,33 +1099,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
         );
         return;
       }
-      final amount = await showDialog<int>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          scrollable: true,
-          title: const Text('Choose payment amount'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Check the amount against your receipt before saving.',
-              ),
-              for (final amount in amounts)
-                ListTile(
-                  title: Text(formatPaise(amount)),
-                  trailing: const Icon(Icons.arrow_forward_rounded),
-                  onTap: () => Navigator.pop(dialog, amount),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog),
-              child: const Text('Cancel'),
-            ),
-          ],
-        ),
-      );
+      final amount = await _choosePaymentAmount(context, amounts);
       if (!mounted || amount == null) return;
       setState(() {
         _amount.text = formatPaise(amount).replaceAll(RegExp(r'[₹,]'), '');
@@ -1067,6 +1133,13 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
       _method = existing.method;
       if (widget.existing != null) _date = existing.occurredAt;
     } else {
+      if (widget.initialAmountPaise case final amount?) {
+        final whole = amount ~/ 100;
+        final fraction = amount % 100;
+        _amount.text = fraction == 0
+            ? whole.toString()
+            : '$whole.${fraction.toString().padLeft(2, '0')}';
+      }
       unawaited(_loadRecentDefaults());
     }
   }
