@@ -166,6 +166,44 @@ void main() {
     },
   );
 
+  test(
+    'savings goals track manual progress without changing ledger totals',
+    () async {
+      final ledger = LedgerDatabase.instance;
+      final month = DateTime.now();
+      final before = await ledger.monthSpent(month);
+      final id = await ledger.saveSavingsGoal(
+        name: '  New laptop  ',
+        targetPaise: 8000000,
+      );
+      await ledger.setSavingsGoalProgress(id, 12345);
+      await ledger.saveSavingsGoal(
+        id: id,
+        name: 'Laptop',
+        targetPaise: 9000000,
+      );
+      final goal = (await ledger.savingsGoals()).firstWhere(
+        (item) => item.id == id,
+      );
+      expect(goal.name, 'Laptop');
+      expect(goal.savedPaise, 12345);
+      expect(await ledger.monthSpent(month), before);
+      await expectLater(
+        ledger.setSavingsGoalProgress(id, -1),
+        throwsArgumentError,
+      );
+      await expectLater(
+        ledger.saveSavingsGoal(name: ' ', targetPaise: 1),
+        throwsArgumentError,
+      );
+      await ledger.deleteSavingsGoal(id);
+      expect(
+        (await ledger.savingsGoals()).any((item) => item.id == id),
+        isFalse,
+      );
+    },
+  );
+
   test('backdated income moves between monthly totals when edited', () async {
     final ledger = LedgerDatabase.instance;
     final april = DateTime(2024, 4);

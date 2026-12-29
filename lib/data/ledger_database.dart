@@ -39,6 +39,38 @@ const _categoryBudgetsTableSql = '''
   )
 ''';
 
+const _goalsTableSql = '''
+  CREATE TABLE savings_goals (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 60),
+    target_paise INTEGER NOT NULL CHECK(target_paise > 0),
+    saved_paise INTEGER NOT NULL DEFAULT 0 CHECK(saved_paise >= 0),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )
+''';
+
+class SavingsGoal {
+  const SavingsGoal({
+    required this.id,
+    required this.name,
+    required this.targetPaise,
+    required this.savedPaise,
+  });
+  final String id;
+  final String name;
+  final int targetPaise;
+  final int savedPaise;
+  double get progress => (savedPaise / targetPaise).clamp(0.0, 1.0);
+
+  factory SavingsGoal.fromRow(Map<String, Object?> row) => SavingsGoal(
+    id: row['id'] as String,
+    name: row['name'] as String,
+    targetPaise: row['target_paise'] as int,
+    savedPaise: row['saved_paise'] as int,
+  );
+}
+
 Future<void> _seedStudentDeals(Database db) async {
   const checked = '2026-12-22T00:00:00+05:30';
   const deals = <Map<String, String>>[
@@ -356,7 +388,7 @@ class LedgerDatabase {
     final location = path.join(await getDatabasesPath(), 'pocket_pal.db');
     _database = await openDatabase(
       location,
-      version: 9,
+      version: 10,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onUpgrade: (db, oldVersion, _) async {
         if (oldVersion < 2) {
@@ -411,6 +443,7 @@ class LedgerDatabase {
         if (oldVersion < 7) await _createGroups(db);
         if (oldVersion >= 6 && oldVersion < 8) await _seedStudentDeals(db);
         if (oldVersion < 9) await db.execute(_categoryBudgetsTableSql);
+        if (oldVersion < 10) await db.execute(_goalsTableSql);
       },
       onCreate: (db, _) async {
         final batch = db.batch();
@@ -499,6 +532,7 @@ class LedgerDatabase {
         ''');
         batch.execute(_dealsTableSql);
         batch.execute(_categoryBudgetsTableSql);
+        batch.execute(_goalsTableSql);
         batch.execute(
           'CREATE INDEX deals_category_idx ON student_deals(category_id)',
         );
@@ -1477,6 +1511,74 @@ class LedgerDatabase {
       'category_budgets',
       where: 'month_key = ? AND category_id = ?',
       whereArgs: [_monthKey(month), categoryId],
+    );
+  }
+
+  Future<List<SavingsGoal>> savingsGoals() async {
+    final rows = await (await database).query(
+      'savings_goals',
+      orderBy: 'updated_at DESC, id DESC',
+    );
+    return rows.map(SavingsGoal.fromRow).toList();
+  }
+
+  Future<String> saveSavingsGoal({
+    String? id,
+    required String name,
+    required int targetPaise,
+  }) async {
+    final cleaned = name.trim();
+    if (cleaned.isEmpty ||
+        cleaned.length > 60 ||
+        targetPaise <= 0 ||
+        targetPaise > 99999999999) {
+      throw ArgumentError('Enter a goal name and positive target.');
+    }
+    final db = await database;
+    final now = DateTime.now().toUtc().toIso8601String();
+    if (id != null) {
+      final changed = await db.update(
+        'savings_goals',
+        {'name': cleaned, 'target_paise': targetPaise, 'updated_at': now},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      if (changed != 1) throw StateError('Goal not found.');
+      return id;
+    }
+    final newId = _uuid.v4();
+    await db.insert('savings_goals', {
+      'id': newId,
+      'name': cleaned,
+      'target_paise': targetPaise,
+      'saved_paise': 0,
+      'created_at': now,
+      'updated_at': now,
+    });
+    return newId;
+  }
+
+  Future<void> setSavingsGoalProgress(String id, int savedPaise) async {
+    if (savedPaise < 0 || savedPaise > 99999999999) {
+      throw ArgumentError('Progress must be zero or more.');
+    }
+    final changed = await (await database).update(
+      'savings_goals',
+      {
+        'saved_paise': savedPaise,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (changed != 1) throw StateError('Goal not found.');
+  }
+
+  Future<void> deleteSavingsGoal(String id) async {
+    await (await database).delete(
+      'savings_goals',
+      where: 'id = ?',
+      whereArgs: [id],
     );
   }
 }

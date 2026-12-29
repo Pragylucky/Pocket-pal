@@ -11,12 +11,14 @@ class BackupSummary {
     required this.splits,
     required this.groups,
     required this.categoryLimits,
+    required this.goals,
   });
   final int expenses;
   final int income;
   final int splits;
   final int groups;
   final int categoryLimits;
+  final int goals;
 }
 
 /// A portable snapshot of the complete local ledger. It is not encrypted.
@@ -25,7 +27,7 @@ class LedgerBackup {
 
   static const maxBytes = 20 * 1024 * 1024;
   static const _format = 'pocket-pal-ledger';
-  static const _version = 3;
+  static const _version = 4;
   static const _tables = [
     'accounts',
     'categories',
@@ -39,6 +41,7 @@ class LedgerBackup {
     'settlements',
     'monthly_budgets',
     'category_budgets',
+    'savings_goals',
     'app_settings',
   ];
   static const _columns = <String, Set<String>>{
@@ -75,6 +78,14 @@ class LedgerBackup {
       'month_key',
       'category_id',
       'amount_paise',
+      'updated_at',
+    },
+    'savings_goals': {
+      'id',
+      'name',
+      'target_paise',
+      'saved_paise',
+      'created_at',
       'updated_at',
     },
     'app_settings': {'key', 'value', 'updated_at'},
@@ -127,6 +138,7 @@ class LedgerBackup {
           .length,
       groups: tables['friend_groups']!.length,
       categoryLimits: tables['category_budgets']!.length,
+      goals: tables['savings_goals']!.length,
     );
   }
 
@@ -178,12 +190,20 @@ class LedgerBackup {
       final key = field.key;
       final value = field.value;
       if (value == null && nullable.contains('$table.$key')) continue;
-      if (key == 'amount_paise' || key == 'sort_order') {
+      if (key == 'amount_paise' ||
+          key == 'sort_order' ||
+          key == 'target_paise' ||
+          key == 'saved_paise') {
         if (value is! int ||
             value < 0 ||
-            (key == 'amount_paise' &&
+            (key == 'target_paise' && value == 0) ||
+            ((key == 'amount_paise' ||
+                    key == 'target_paise' ||
+                    key == 'saved_paise') &&
                 (value > 99999999999 ||
-                    (value == 0 && table != 'split_shares')))) {
+                    (key == 'amount_paise' &&
+                        value == 0 &&
+                        table != 'split_shares')))) {
           throw FormatException('Invalid number in $table.');
         }
         continue;
@@ -217,6 +237,10 @@ class LedgerBackup {
         !categories.containsKey(row['category_id'])) {
       throw const FormatException('Unknown category limit category.');
     }
+    if (table == 'savings_goals' &&
+        (row['name'] as String).trim().length > 60) {
+      throw const FormatException('Invalid goal name.');
+    }
     if ((table == 'monthly_budgets' || table == 'category_budgets') &&
         !RegExp(r'^[0-9]{4}-(0[1-9]|1[0-2])$')
             .hasMatch(row['month_key'] as String)) {
@@ -232,7 +256,7 @@ class LedgerBackup {
     final data = jsonDecode(source);
     if (data is! Map<String, dynamic> ||
         data['format'] != _format ||
-        !{1, 2, _version}.contains(data['version']) ||
+        !{1, 2, 3, _version}.contains(data['version']) ||
         data['tables'] is! Map<String, dynamic>) {
       throw const FormatException('Not a supported Pocket Pal backup.');
     }
@@ -252,6 +276,12 @@ class LedgerBackup {
         );
       }
       rawTables['category_budgets'] = [];
+    }
+    if ((data['version'] as int) < 4) {
+      if (rawTables.containsKey('savings_goals')) {
+        throw const FormatException('Unexpected goals in older backup.');
+      }
+      rawTables['savings_goals'] = [];
     }
     if (rawTables.keys.toSet().difference(_tables.toSet()).isNotEmpty ||
         _tables.toSet().difference(rawTables.keys.toSet()).isNotEmpty) {

@@ -20,6 +20,7 @@ import 'features/backup/backup_screen.dart';
 import 'features/pip/pip_screen.dart';
 import 'features/perks/perks_screen.dart';
 import 'features/splits/splits_screen.dart';
+import 'features/goals/goals_screen.dart';
 import 'features/themes/theme_studio_screen.dart';
 
 part 'features/activity/activity_screen.dart';
@@ -179,6 +180,7 @@ class _TodayScreenState extends State<TodayScreen> {
   List<int> _weekSpending = List.filled(7, 0);
   Map<String, int> _categorySpending = const {};
   Map<String, int> _categoryLimits = const {};
+  List<SavingsGoal> _goals = const [];
   int? _monthlyBudget;
   bool _loading = true;
   String? _error;
@@ -276,6 +278,7 @@ class _TodayScreenState extends State<TodayScreen> {
         LedgerDatabase.instance.categoryBudgets(month),
         LedgerDatabase.instance.monthlyBudget(month),
         LedgerDatabase.instance.setting(pipOnTodaySetting),
+        LedgerDatabase.instance.savingsGoals(),
       ]);
       if (!mounted || generation != _refreshGeneration) {
         return;
@@ -289,6 +292,7 @@ class _TodayScreenState extends State<TodayScreen> {
         _categoryLimits = results[5] as Map<String, int>;
         _monthlyBudget = results[6] as int?;
         _showPipOnToday = results[7] != 'false';
+        _goals = results[8] as List<SavingsGoal>;
         _loading = false;
         _error = null;
       });
@@ -392,6 +396,14 @@ class _TodayScreenState extends State<TodayScreen> {
       MaterialPageRoute(builder: (_) => const InsightsScreen()),
     );
     await _refresh();
+  }
+
+  Future<void> _openGoals() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const GoalsScreen()),
+    );
+    if (mounted) await _refresh();
   }
 
   Future<void> _openPip() async {
@@ -834,6 +846,11 @@ class _TodayScreenState extends State<TodayScreen> {
                   },
                 ),
                 const SizedBox(height: 16),
+                _StickerGoalPreview(
+                  goal: _goals.isEmpty ? null : _goals.first,
+                  onOpen: _openGoals,
+                ),
+                const SizedBox(height: 16),
               ],
               Row(
                 children: [
@@ -878,6 +895,12 @@ class _TodayScreenState extends State<TodayScreen> {
                     icon: const Icon(Icons.backup_outlined, size: 18),
                     label: const Text('Backup & CSV'),
                   ),
+                  if (!spec.isSticker)
+                    TextButton.icon(
+                      onPressed: _openGoals,
+                      icon: const Icon(Icons.savings_outlined, size: 18),
+                      label: const Text('Goals'),
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -983,6 +1006,91 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _StickerGoalPreview extends StatelessWidget {
+  const _StickerGoalPreview({required this.goal, required this.onOpen});
+  final SavingsGoal? goal;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => StickerPressable(
+    enabled: true,
+    animate:
+        !MediaQuery.disableAnimationsOf(context) &&
+        PocketThemeStore.instance.active.value.motionScale > 0,
+    child: Semantics(
+      button: true,
+      label: goal == null ? 'Create a savings goal' : 'Open savings goals',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onOpen,
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: themedCardDecoration(
+            const Color(0xFFFFE9A7),
+            themedRadius(22),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'SAVINGS GOAL ✦',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_rounded, size: 20),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                goal?.name ?? 'Something to save for?',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 5),
+              Text(
+                goal == null
+                    ? 'Tap to make your first goal'
+                    : '${formatPaise(goal!.savedPaise)} / ${formatPaise(goal!.targetPaise)}',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              if (goal != null) ...[
+                const SizedBox(height: 12),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(end: goal!.progress),
+                  duration:
+                      MediaQuery.disableAnimationsOf(context) ||
+                          PocketThemeStore.instance.active.value.motionScale ==
+                              0
+                      ? Duration.zero
+                      : const Duration(milliseconds: 500),
+                  builder: (_, value, _) => LinearProgressIndicator(
+                    value: value,
+                    minHeight: 12,
+                    backgroundColor: ink.withValues(alpha: .18),
+                    color: const Color(0xFF50B98B),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     ),

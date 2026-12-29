@@ -121,6 +121,7 @@ void main() {
     old['tables'].remove('friend_groups');
     old['tables'].remove('group_members');
     old['tables'].remove('category_budgets');
+    old['tables'].remove('savings_goals');
     await LedgerBackup.restoreJson(jsonEncode(old));
     expect(await db.groups(), isEmpty);
     expect((await db.friendBalances())[b.id], 33);
@@ -177,8 +178,33 @@ void main() {
       final old = jsonDecode(source) as Map<String, dynamic>;
       old['version'] = 2;
       old['tables'].remove('category_budgets');
+      old['tables'].remove('savings_goals');
       await LedgerBackup.restoreJson(jsonEncode(old));
       expect(await db.categoryBudgets(month), isEmpty);
     },
   );
+
+  test('savings goals round trip and version 3 backups omit them', () async {
+    final db = LedgerDatabase.instance;
+    final id = await db.saveSavingsGoal(name: 'Laptop', targetPaise: 8000000);
+    await db.setSavingsGoalProgress(id, 125000);
+    final source = await LedgerBackup.exportJson();
+    expect(LedgerBackup.inspect(source).goals, 1);
+    await db.deleteSavingsGoal(id);
+    await LedgerBackup.restoreJson(source);
+    expect((await db.savingsGoals()).single.savedPaise, 125000);
+
+    final malformed = jsonDecode(source) as Map<String, dynamic>;
+    malformed['tables']['savings_goals'][0]['saved_paise'] = -1;
+    expect(
+      () => LedgerBackup.inspect(jsonEncode(malformed)),
+      throwsFormatException,
+    );
+
+    final old = jsonDecode(source) as Map<String, dynamic>;
+    old['version'] = 3;
+    old['tables'].remove('savings_goals');
+    await LedgerBackup.restoreJson(jsonEncode(old));
+    expect(await db.savingsGoals(), isEmpty);
+  });
 }

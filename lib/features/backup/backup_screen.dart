@@ -89,7 +89,7 @@ class _BackupScreenState extends State<BackupScreen> {
         builder: (context) => AlertDialog(
           title: const Text('Replace local data?'),
           content: Text(
-            'This backup has ${summary.expenses} expenses, ${summary.income} income entries, ${summary.splits} shared bills, ${summary.groups} groups and ${summary.categoryLimits} category limits. Restoring replaces the current Pocket Pal ledger and settings.',
+            'This backup has ${summary.expenses} expenses, ${summary.income} income entries, ${summary.splits} shared bills, ${summary.groups} groups, ${summary.categoryLimits} category limits and ${summary.goals} savings goals. Restoring replaces the current Pocket Pal ledger and settings.',
           ),
           actions: [
             TextButton(
@@ -279,7 +279,7 @@ class _BackupScreenState extends State<BackupScreen> {
             ),
           const SizedBox(height: 26),
           const Text(
-            'A backup contains your spending, income, friends, groups, splits, ratings, budgets, and settings. It is a plain JSON file without encryption. Store it somewhere private. Restoring a backup replaces your local ledger.',
+            'A backup contains your spending, income, friends, groups, splits, ratings, budgets, goals, and settings. It is a plain JSON file without encryption. Store it somewhere private. Restoring a backup replaces your local ledger.',
             style: TextStyle(fontSize: 13, height: 1.5),
           ),
         ],
