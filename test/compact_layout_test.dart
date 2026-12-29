@@ -9,6 +9,7 @@ import 'package:pocket_pal/features/pip/pip_screen.dart';
 import 'package:pocket_pal/features/splits/splits_screen.dart';
 import 'package:pocket_pal/design/sticker_week_bars.dart';
 import 'package:pocket_pal/design/sticker_category_meters.dart';
+import 'package:pocket_pal/design/sticker_quick_stats.dart';
 import 'package:pocket_pal/design/theme_spec.dart';
 
 void main() {
@@ -117,6 +118,42 @@ void main() {
               animate: false,
               onOpen: () {},
             ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Sticker quick stats remain readable on a narrow phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 690);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = PocketThemeStore.instance.active;
+    final previous = store.value;
+    addTearDown(() => store.value = previous);
+    store.value = PocketThemeSpec.presets.firstWhere(
+      (theme) => theme.name == 'Sticker Zine',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.7),
+            disableAnimations: true,
+          ),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: StickerQuickStats(
+            lastSevenDays: const [0, 3000, 0, 0, 10000, 0, 1200],
+            byCategory: const {'food': 22000, 'travel': 6000},
+            animate: false,
+            onOpenInsights: () {},
           ),
         ),
       ),

@@ -11,6 +11,7 @@ import 'design/sticker_budget_jar.dart';
 import 'design/sticker_amount_pad.dart';
 import 'design/sticker_week_bars.dart';
 import 'design/sticker_category_meters.dart';
+import 'design/sticker_quick_stats.dart';
 import 'design/theme_spec.dart';
 import 'features/insights/insights_screen.dart';
 import 'features/insights/category_limits_screen.dart';
@@ -806,6 +807,13 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
               const SizedBox(height: 10),
               if (spec.isSticker) ...[
+                StickerQuickStats(
+                  lastSevenDays: _weekSpending,
+                  byCategory: _categorySpending,
+                  animate: _duration(250) != Duration.zero,
+                  onOpenInsights: _openInsights,
+                ),
+                const SizedBox(height: 8),
                 StickerWeekBars(
                   today: DateTime.now(),
                   spending: _weekSpending,

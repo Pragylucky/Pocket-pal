@@ -36,6 +36,7 @@ Use a fresh test profile and fictional data. Export anything important before ch
 - On a compact phone, scroll the Sticker Zine expense sheet to change category, payment, date and note. Confirm the save button updates its category and payment label before you save. Also open Money in and monthly budget to check their Sticker Zine pads.
 - In Sticker Zine, tap each bar of the last-seven-days chart to inspect its exact personal-spending total. Add a split bill, check that only your own share appears on its day, then edit the bill date and confirm the chart moves that share. No-spend days should show zero. Test the chart with large system text.
 - Set Food and Travel category limits, return to Sticker Zine Today, and check that both meters show the current month's personal spending. Cross a limit, check its over-limit label, then remove a limit and confirm its meter disappears. With no limits set, the card should offer a path to create one.
+- On Sticker Zine Today, tap the quick-stat tiles. Check that Today matches the final bar of the seven-day chart, no-spend days counts zero-spend days in that period, and top category opens Insights. Try a narrow phone with larger system text; the tiles should stack without clipping.
 
 ## Check Android text sharing
 
