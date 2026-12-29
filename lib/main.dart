@@ -186,6 +186,7 @@ class _TodayScreenState extends State<TodayScreen> {
   PipScene _pipScene = PipScene.study;
   bool _showPipOnToday = true;
   bool _handlingSharedText = false;
+  int _refreshGeneration = 0;
 
   @override
   void initState() {
@@ -263,39 +264,36 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 
   Future<void> _refresh() async {
+    final generation = ++_refreshGeneration;
+    final month = DateTime.now();
     try {
-      final expenses = await LedgerDatabase.instance.expenses(limit: 30);
-      final spent = await LedgerDatabase.instance.monthSpent(DateTime.now());
-      final income = await LedgerDatabase.instance.monthIncome(DateTime.now());
-      final weekSpending = await LedgerDatabase.instance.spendingLast7Days(
-        DateTime.now(),
-      );
-      final categorySpending = await LedgerDatabase.instance
-          .monthSpentByCategory(DateTime.now());
-      final categoryLimits = await LedgerDatabase.instance.categoryBudgets(
-        DateTime.now(),
-      );
-      final budget = await LedgerDatabase.instance.monthlyBudget(
-        DateTime.now(),
-      );
-      final showPip = await LedgerDatabase.instance.setting(pipOnTodaySetting);
-      if (!mounted) {
+      final results = await Future.wait<Object?>([
+        LedgerDatabase.instance.expenses(limit: 30),
+        LedgerDatabase.instance.monthSpent(month),
+        LedgerDatabase.instance.monthIncome(month),
+        LedgerDatabase.instance.spendingLast7Days(month),
+        LedgerDatabase.instance.monthSpentByCategory(month),
+        LedgerDatabase.instance.categoryBudgets(month),
+        LedgerDatabase.instance.monthlyBudget(month),
+        LedgerDatabase.instance.setting(pipOnTodaySetting),
+      ]);
+      if (!mounted || generation != _refreshGeneration) {
         return;
       }
       setState(() {
-        _expenses = expenses;
-        _monthSpent = spent;
-        _monthIncome = income;
-        _weekSpending = weekSpending;
-        _categorySpending = categorySpending;
-        _categoryLimits = categoryLimits;
-        _monthlyBudget = budget;
-        _showPipOnToday = showPip != 'false';
+        _expenses = results[0] as List<ExpenseRecord>;
+        _monthSpent = results[1] as int;
+        _monthIncome = results[2] as int;
+        _weekSpending = results[3] as List<int>;
+        _categorySpending = results[4] as Map<String, int>;
+        _categoryLimits = results[5] as Map<String, int>;
+        _monthlyBudget = results[6] as int?;
+        _showPipOnToday = results[7] != 'false';
         _loading = false;
         _error = null;
       });
     } catch (_) {
-      if (!mounted) {
+      if (!mounted || generation != _refreshGeneration) {
         return;
       }
       setState(() {
