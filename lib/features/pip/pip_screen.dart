@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +36,45 @@ class _PipScreenState extends State<PipScreen>
   final _deck = FactDeck();
   String? _fact;
   bool _drawing = false;
+  Set<PipFactTopic> _topics = PipFactTopic.values.toSet();
+  static const _factTopicsKey = 'pip.fact_topics.v1';
+
+  Future<void> _loadFactTopics() async {
+    try {
+      final source = await LedgerDatabase.instance.setting(_factTopicsKey);
+      if (source != null) {
+        final decoded = jsonDecode(source);
+        if (decoded is List) {
+          final selected = PipFactTopic.values
+              .where((topic) => decoded.contains(topic.name))
+              .toSet();
+          if (selected.isNotEmpty) _topics = selected;
+        }
+      }
+    } catch (_) {
+      // All topics remain available if a saved preference is invalid.
+    }
+    if (mounted) {
+      setState(() {});
+      await _drawFact();
+    }
+  }
+
+  Future<void> _toggleFactTopic(PipFactTopic topic) async {
+    if (_drawing || (_topics.length == 1 && _topics.contains(topic))) return;
+    setState(() {
+      if (!_topics.add(topic)) _topics.remove(topic);
+    });
+    await _drawFact();
+    try {
+      await LedgerDatabase.instance.setSetting(
+        _factTopicsKey,
+        jsonEncode(_topics.map((entry) => entry.name).toList()),
+      );
+    } catch (_) {
+      // Keep the selection for this visit when storage is unavailable.
+    }
+  }
 
   Future<void> _drawFact() async {
     if (_drawing) return;
@@ -47,7 +87,7 @@ class _PipScreenState extends State<PipScreen>
       }
     }
     if (!mounted) return;
-    setState(() => _fact = _deck.draw());
+    setState(() => _fact = _deck.draw(topics: _topics));
     try {
       await _deck.save();
     } catch (_) {
@@ -71,7 +111,7 @@ class _PipScreenState extends State<PipScreen>
     );
     _loadPersonality();
     _loadVisibility();
-    _drawFact();
+    _loadFactTopics();
   }
 
   Future<void> _loadVisibility() async {
@@ -393,6 +433,28 @@ class _PipScreenState extends State<PipScreen>
                     onPressed: _drawFact,
                     icon: const Icon(Icons.shuffle_rounded),
                     label: const Text('Another fact'),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Pick your fact topics',
+                    style: TextStyle(
+                      color: plum,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 2,
+                    children: [
+                      for (final topic in PipFactTopic.values)
+                        ChoiceChip(
+                          label: Text(pipFactTopicNames[topic]!),
+                          selected: _topics.contains(topic),
+                          onSelected: (_) => _toggleFactTopic(topic),
+                        ),
+                    ],
                   ),
                 ],
               ),

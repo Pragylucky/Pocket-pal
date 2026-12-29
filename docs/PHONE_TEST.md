@@ -28,6 +28,7 @@ Use a fresh test profile and fictional data. Export anything important before ch
 
 ## Check motion and accessibility
 
+- In Pip studio, select only Space facts and tap Another fact several times. Confirm the topic choice returns after closing and reopening the studio, and that the same fact does not immediately repeat. Then restore the topics you want.
 - Turn on the device’s reduced motion setting. Visit Pip, tap each action and check the poses remain readable without continuous motion. Try the same with theme motion at zero.
 - Return motion to normal. Test a large expense, then income. Pip should react once on Today and return to studying. The studio deliberately loops scenes.
 - Enlarge system text, open the keyboard, and check that Save, Skip and Undo remain reachable. Scroll to the last transaction and check its menu.

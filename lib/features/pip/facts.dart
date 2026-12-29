@@ -293,6 +293,60 @@ const pipFacts = <String, String>{
   'heritage-vav-art': 'Rani-ki-Vav contains hundreds of large sculptures and many smaller carvings.',
 };
 
+enum PipFactTopic { space, india, nature, materials, everyday }
+
+const pipFactTopicNames = <PipFactTopic, String>{
+  PipFactTopic.space: 'Space',
+  PipFactTopic.india: 'India',
+  PipFactTopic.nature: 'Nature',
+  PipFactTopic.materials: 'Materials',
+  PipFactTopic.everyday: 'Money & maths',
+};
+
+PipFactTopic topicForFact(String id) {
+  final prefix = id.split('-').first;
+  if (const {
+    'mercury',
+    'venus',
+    'earth',
+    'mars',
+    'jupiter',
+    'saturn',
+    'uranus',
+    'neptune',
+    'moon',
+    'sun',
+    'comet',
+    'asteroid',
+    'ceres',
+    'pluto',
+  }.contains(prefix)) {
+    return PipFactTopic.space;
+  }
+  if (const {'india', 'heritage'}.contains(prefix)) return PipFactTopic.india;
+  if (const {
+    'water',
+    'coral',
+    'turtle',
+    'flamingo',
+    'panda',
+    'cheetah',
+    'elephant',
+  }.contains(prefix)) {
+    return PipFactTopic.nature;
+  }
+  if (const {
+    'carbon',
+    'silicon',
+    'helium',
+    'copper',
+    'tungsten',
+  }.contains(prefix)) {
+    return PipFactTopic.materials;
+  }
+  return PipFactTopic.everyday;
+}
+
 class FactDeck {
   FactDeck({Random? random}) : _random = random ?? Random();
   final Random _random;
@@ -313,11 +367,22 @@ class FactDeck {
     }
   }
 
-  String draw() {
-    if (_seen.length == pipFacts.length) _seen.clear();
-    final options = pipFacts.keys
+  String draw({Set<PipFactTopic>? topics}) {
+    final selected = topics ?? PipFactTopic.values.toSet();
+    if (selected.isEmpty) {
+      throw ArgumentError('Choose at least one fact topic.');
+    }
+    final pool = pipFacts.keys
+        .where((id) => selected.contains(topicForFact(id)))
+        .toList();
+    if (pool.isEmpty) throw StateError('No facts in selected topics.');
+    if (pool.every(_seen.contains)) _seen.removeAll(pool);
+    var options = pool
         .where((id) => !_seen.contains(id) && id != last)
         .toList();
+    if (options.isEmpty) {
+      options = pool.where((id) => !_seen.contains(id)).toList();
+    }
     final id = options[_random.nextInt(options.length)];
     last = id;
     _seen.add(id);
