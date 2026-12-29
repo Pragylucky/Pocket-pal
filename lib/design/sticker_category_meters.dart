@@ -33,13 +33,14 @@ class StickerCategoryMeters extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
-              const Expanded(
-                child: Text(
-                  'where it went',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-                ),
+              const Text(
+                'where it went',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
               ),
               TextButton(onPressed: onOpen, child: const Text('set limits')),
             ],

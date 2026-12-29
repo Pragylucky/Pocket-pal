@@ -204,15 +204,17 @@ class _GoalCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 11),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
-              Expanded(
-                child: Text(
-                  goal.progress >= 1
-                      ? 'GOAL REACHED!'
-                      : '${(goal.progress * 100).round()}% there',
-                  style: TextStyle(fontWeight: FontWeight.w900, color: ink),
-                ),
+              Text(
+                goal.progress >= 1
+                    ? 'GOAL REACHED!'
+                    : '${(goal.progress * 100).round()}% there',
+                style: TextStyle(fontWeight: FontWeight.w900, color: ink),
               ),
               TextButton.icon(
                 onPressed: onProgress,

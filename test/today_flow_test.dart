@@ -8,6 +8,7 @@ import 'package:pocket_pal/features/insights/insights_screen.dart';
 import 'package:pocket_pal/features/insights/category_limits_screen.dart';
 import 'package:pocket_pal/features/pip/pip_screen.dart';
 import 'package:pocket_pal/main.dart';
+import 'package:pocket_pal/design/theme_spec.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -335,5 +336,55 @@ void main() {
     await tester.tap(find.text('RATE ME  ↗').first);
     await tester.pumpAndSettle();
     expect(find.text('How did that feel?'), findsOneWidget);
+  });
+
+  testWidgets('Sticker Zine Today fits a narrow phone with large text', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await db.setMonthlyBudget(DateTime.now(), 500000);
+      await db.setCategoryBudget(DateTime.now(), 'food', 100000);
+      await db.saveSavingsGoal(name: 'Accessibility goal', targetPaise: 800000);
+    });
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final previous = PocketThemeStore.instance.active.value;
+    PocketThemeStore.instance.active.value = PocketThemeSpec.presets.firstWhere(
+      (spec) => spec.name == 'Sticker Zine',
+    );
+    addTearDown(() => PocketThemeStore.instance.active.value = previous);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(1.7)),
+          child: TodayScreen(),
+        ),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    for (
+      var i = 0;
+      i < 50 && find.text('SPENT THIS MONTH').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    var sawGoal = false;
+    for (var i = 0; i < 5; i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+      await tester.pump(const Duration(milliseconds: 300));
+      sawGoal |= find.text('Accessibility goal').evaluate().isNotEmpty;
+      expect(tester.takeException(), isNull);
+    }
+    expect(sawGoal, isTrue);
   });
 }
