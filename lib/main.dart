@@ -1183,6 +1183,7 @@ class _ExpenseTile extends StatelessWidget {
                         child: Align(
                           key: ValueKey(expense.rating),
                           alignment: Alignment.centerLeft,
+                          widthFactor: 1,
                           child: Container(
                             padding: EdgeInsets.symmetric(
                               horizontal: stickerStyle ? 8 : 0,
@@ -1202,10 +1203,10 @@ class _ExpenseTile extends StatelessWidget {
                                 : null,
                             child: Text(
                               switch (expense.rating) {
-                                'worth' => 'WORTH IT  ↗',
-                                'regret' => 'REGRET  ↗',
-                                'neutral' => 'NEUTRAL  ↗',
-                                _ => 'RATE ME  ↗',
+                                'worth' => 'WORTH IT',
+                                'regret' => 'REGRET',
+                                'neutral' => 'NEUTRAL',
+                                _ => 'RATE ME',
                               },
                               style: TextStyle(
                                 color: stickerStyle ? ink : violet,

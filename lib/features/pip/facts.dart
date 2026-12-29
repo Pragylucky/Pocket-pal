@@ -291,6 +291,19 @@ const pipFacts = <String, String>{
       'Rani-ki-Vav has seven levels of stairs and intricate sculptural panels.',
   'heritage-vav-depth': 'At Rani-ki-Vav, the deepest stair level reaches a tank about 23 metres below the surface.',
   'heritage-vav-art': 'Rani-ki-Vav contains hundreds of large sculptures and many smaller carvings.',
+  'comet-two-tails': 'A comet can grow two tails: one made mostly of dust, the other of ionised gas.',
+  'comet-oort-trip': 'Some comets from the distant Oort Cloud may take millions of years to orbit the Sun once.',
+  'comet-short-period': 'Astronomers call a comet short-period when it takes less than 200 years to orbit the Sun.',
+  'comet-sunward': 'A sungrazing comet can pass so close to the Sun that it breaks apart or evaporates.',
+  'comet-nucleus': 'The solid centre of a comet is its nucleus. Sunlight can turn its ices into a surrounding cloud called a coma.',
+  'turtle-clutch': 'A sea turtle uses her rear flippers to dig a sand nest. The eggs laid together are called a clutch.',
+  'turtle-temperature': 'For sea turtles, cooler nest temperatures tend to produce males and warmer ones females.',
+  'turtle-day-nest': 'Kemp’s ridley sea turtles are unusual because they routinely nest in daylight.',
+  'turtle-shell': 'Sea turtles cannot pull their heads and flippers inside their shells like many land turtles can.',
+  'turtle-loggerhead-years': 'Loggerhead turtles may spend their first seven to fifteen years in the open ocean.',
+  'turtle-leatherback-jelly': 'Backward-pointing spines in a leatherback turtle’s mouth help it hold slippery jellyfish.',
+  'copper-heat': 'Copper conducts heat as well as electricity, which is why it appears in heat exchangers and wiring.',
+  'heritage-vav-shaft': 'The main well shaft at Rani-ki-Vav is roughly ten metres wide and thirty metres deep.',
 };
 
 enum PipFactTopic { space, india, nature, materials, everyday }

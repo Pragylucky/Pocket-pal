@@ -36,7 +36,7 @@ class StickerQuickStats extends StatelessWidget {
             _message(context, '${formatPaise(lastSevenDays.last)} spent today'),
       ),
       (
-        'no-spend days',
+        'no-spend',
         '$noSpendDays / 7',
         const Color(0xFF5BE8B0),
         '$noSpendDays no-spend days in the last seven days',
@@ -58,7 +58,7 @@ class StickerQuickStats extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final stacked =
-            constraints.maxWidth < 355 ||
+            constraints.maxWidth < 320 ||
             MediaQuery.textScalerOf(context).scale(14) > 18;
         final tileHeight = stacked
             ? (MediaQuery.textScalerOf(context).scale(14) > 18 ? 126.0 : 92.0)

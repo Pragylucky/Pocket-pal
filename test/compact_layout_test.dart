@@ -161,4 +161,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Sticker quick stats use three columns on a standard phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = PocketThemeStore.instance.active;
+    final previous = store.value;
+    addTearDown(() => store.value = previous);
+    store.value = PocketThemeSpec.presets.firstWhere(
+      (theme) => theme.name == 'Sticker Zine',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: StickerQuickStats(
+              lastSevenDays: const [0, 3000, 0, 0, 10000, 0, 1200],
+              byCategory: const {'shopping': 22000},
+              animate: false,
+              onOpenInsights: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('today')).dy,
+      tester.getTopLeft(find.text('top category')).dy,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

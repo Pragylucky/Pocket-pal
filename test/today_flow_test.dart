@@ -333,7 +333,7 @@ void main() {
     }
     await tester.scrollUntilVisible(find.text('Rating chip sample'), 250);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('RATE ME  ↗').first);
+    await tester.tap(find.text('RATE ME').first);
     await tester.pumpAndSettle();
     expect(find.text('How did that feel?'), findsOneWidget);
   });

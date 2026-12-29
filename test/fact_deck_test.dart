@@ -4,6 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pal/features/pip/facts.dart';
 
 void main() {
+  test('fact cards have unique text and IDs across topics', () {
+    expect(pipFacts.length, 257);
+    expect(pipFacts.values.toSet().length, pipFacts.length);
+    for (final entry in pipFacts.entries) {
+      expect(entry.key, isNotEmpty);
+      expect(entry.value.trim(), isNotEmpty);
+      expect(pipFactTopicNames.containsKey(topicForFact(entry.key)), isTrue);
+    }
+  });
+
   test('Pip exhausts the deck across visits before repeating a fact', () {
     final shown = <String>{};
     String? snapshot;
