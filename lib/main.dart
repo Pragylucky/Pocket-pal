@@ -112,6 +112,8 @@ class _PocketPalAppState extends State<PocketPalApp> {
           ),
           outlinedButtonTheme: OutlinedButtonThemeData(
             style: OutlinedButton.styleFrom(
+              backgroundColor: spec.isSticker ? spec.surface : null,
+              foregroundColor: spec.isSticker ? spec.ink : null,
               side: spec.isSticker
                   ? BorderSide(color: spec.ink, width: 2.5)
                   : null,
@@ -1042,7 +1044,7 @@ class _StickerGoalPreview extends StatelessWidget {
                 children: [
                   const Expanded(
                     child: Text(
-                      'SAVINGS GOAL ✦',
+                      'SAVINGS GOAL',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w900,
@@ -1161,19 +1163,62 @@ class _ExpenseTile extends StatelessWidget {
                   '${categories[expense.categoryId]} · ${expense.splitBillId == null ? expense.method : 'Your share'}',
                   style: TextStyle(color: muted, fontSize: 12),
                 ),
-                if (expense.rating != null)
-                  Text(
-                    switch (expense.rating) {
-                      'worth' => '♡ Worth it',
-                      'regret' => '↺ Regret',
-                      _ => '• Neutral',
-                    },
-                    style: TextStyle(
-                      color: violet,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
+                const SizedBox(height: 5),
+                StickerPressable(
+                  enabled: stickerStyle,
+                  animate:
+                      !MediaQuery.disableAnimationsOf(context) &&
+                      PocketThemeStore.instance.active.value.motionScale > 0,
+                  child: Semantics(
+                    button: true,
+                    label: 'Rate purchase',
+                    child: GestureDetector(
+                      onTap: onReflect,
+                      behavior: HitTestBehavior.opaque,
+                      child: AnimatedSwitcher(
+                        duration: MediaQuery.disableAnimationsOf(context) ||
+                                PocketThemeStore.instance.active.value.motionScale == 0
+                            ? Duration.zero
+                            : const Duration(milliseconds: 200),
+                        child: Align(
+                          key: ValueKey(expense.rating),
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: stickerStyle ? 8 : 0,
+                              vertical: stickerStyle ? 3 : 0,
+                            ),
+                            decoration: stickerStyle
+                                ? BoxDecoration(
+                                    color: switch (expense.rating) {
+                                      'worth' => const Color(0xFF7DE6B3),
+                                      'regret' => const Color(0xFFFFA0C9),
+                                      'neutral' => lavender,
+                                      _ => const Color(0xFFFFE14D),
+                                    },
+                                    border: Border.all(color: ink, width: 1.7),
+                                    borderRadius: BorderRadius.circular(7),
+                                  )
+                                : null,
+                            child: Text(
+                              switch (expense.rating) {
+                                'worth' => 'WORTH IT  ↗',
+                                'regret' => 'REGRET  ↗',
+                                'neutral' => 'NEUTRAL  ↗',
+                                _ => 'RATE ME  ↗',
+                              },
+                              style: TextStyle(
+                                color: stickerStyle ? ink : violet,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
+                ),
               ],
             ),
           ),

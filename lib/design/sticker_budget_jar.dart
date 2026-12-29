@@ -408,7 +408,7 @@ class _StickerTickerState extends State<StickerTicker>
             borderRadius: BorderRadius.circular(28),
             child: LayoutBuilder(
               builder: (context, box) {
-                const words = '✦ spend with intention  ✦ keep it cute  ';
+                const words = '• spend with intention  • keep it cute  ';
                 final text = Center(
                   child: Text(
                     words,

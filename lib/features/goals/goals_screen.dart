@@ -209,7 +209,7 @@ class _GoalCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   goal.progress >= 1
-                      ? 'GOAL REACHED ✦'
+                      ? 'GOAL REACHED!'
                       : '${(goal.progress * 100).round()}% there',
                   style: TextStyle(fontWeight: FontWeight.w900, color: ink),
                 ),

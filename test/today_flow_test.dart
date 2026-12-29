@@ -309,4 +309,31 @@ void main() {
     expect(find.text('Remove limit'), findsNothing);
     expect((await t.runAsync(() => db.categoryBudgets(month)))!, isEmpty);
   });
+
+  testWidgets('recent purchase rating is one tap from Today', (tester) async {
+    await tester.runAsync(
+      () => db.addExpense(
+        amountPaise: 321,
+        categoryId: 'food',
+        method: 'Cash',
+        note: 'Rating chip sample',
+      ),
+    );
+    await tester.pumpWidget(const MaterialApp(home: TodayScreen()));
+    for (
+      var i = 0;
+      i < 50 && find.text('Rating chip sample').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.scrollUntilVisible(find.text('Rating chip sample'), 250);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('RATE ME  ↗').first);
+    await tester.pumpAndSettle();
+    expect(find.text('How did that feel?'), findsOneWidget);
+  });
 }
