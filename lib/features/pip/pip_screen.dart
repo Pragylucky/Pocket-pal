@@ -289,12 +289,19 @@ class _PipScreenState extends State<PipScreen>
             Row(
               children: [
                 Expanded(
-                  child: _SceneButton('♡ Pet', PipScene.pet, _scene, _select),
+                  child: _SceneButton(
+                    'Pet',
+                    Icons.favorite_rounded,
+                    PipScene.pet,
+                    _scene,
+                    _select,
+                  ),
                 ),
                 const SizedBox(width: 7),
                 Expanded(
                   child: _SceneButton(
-                    '⌨ Study',
+                    'Study',
+                    Icons.menu_book_rounded,
                     PipScene.study,
                     _scene,
                     _select,
@@ -302,11 +309,23 @@ class _PipScreenState extends State<PipScreen>
                 ),
                 const SizedBox(width: 7),
                 Expanded(
-                  child: _SceneButton('✦ Play', PipScene.play, _scene, _select),
+                  child: _SceneButton(
+                    'Play',
+                    Icons.auto_awesome_rounded,
+                    PipScene.play,
+                    _scene,
+                    _select,
+                  ),
                 ),
                 const SizedBox(width: 7),
                 Expanded(
-                  child: _SceneButton('☾ Rest', PipScene.rest, _scene, _select),
+                  child: _SceneButton(
+                    'Rest',
+                    Icons.bedtime_rounded,
+                    PipScene.rest,
+                    _scene,
+                    _select,
+                  ),
                 ),
               ],
             ),
@@ -315,7 +334,8 @@ class _PipScreenState extends State<PipScreen>
               children: [
                 Expanded(
                   child: _SceneButton(
-                    '₹ Money in',
+                    'Money in',
+                    Icons.savings_rounded,
                     PipScene.income,
                     _scene,
                     _select,
@@ -324,7 +344,8 @@ class _PipScreenState extends State<PipScreen>
                 const SizedBox(width: 8),
                 Expanded(
                   child: _SceneButton(
-                    '₹ Paid',
+                    'Paid',
+                    Icons.arrow_outward_rounded,
                     PipScene.purchase,
                     _scene,
                     _select,
@@ -333,7 +354,8 @@ class _PipScreenState extends State<PipScreen>
                 const SizedBox(width: 8),
                 Expanded(
                   child: _SceneButton(
-                    '🧾 Big bill',
+                    'Big bill',
+                    Icons.receipt_long_rounded,
                     PipScene.bigPayment,
                     _scene,
                     _select,
@@ -373,9 +395,9 @@ class _PipScreenState extends State<PipScreen>
                 for (final personality in PipPersonality.values)
                   ChoiceChip(
                     label: Text(switch (personality) {
-                      PipPersonality.cozy => '♡ Cozy',
-                      PipPersonality.cheeky => '✦ Cheeky',
-                      PipPersonality.focused => '⌨ Focused',
+                      PipPersonality.cozy => 'Cozy',
+                      PipPersonality.cheeky => 'Cheeky',
+                      PipPersonality.focused => 'Focused',
                     }),
                     selected: _personality == personality,
                     onSelected: (_) => _selectPersonality(personality),
@@ -519,8 +541,15 @@ String _pipLine(PipScene scene, PipPersonality personality) =>
     };
 
 class _SceneButton extends StatelessWidget {
-  const _SceneButton(this.label, this.scene, this.selected, this.onTap);
+  const _SceneButton(
+    this.label,
+    this.icon,
+    this.scene,
+    this.selected,
+    this.onTap,
+  );
   final String label;
+  final IconData icon;
   final PipScene scene;
   final PipScene selected;
   final ValueChanged<PipScene> onTap;
@@ -549,18 +578,28 @@ class _SceneButton extends StatelessWidget {
               BoxShadow(color: Color(0x408D4570), offset: Offset(2, 4)),
             ],
           ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: active
-                  ? (violet.computeLuminance() > .18
-                        ? Colors.black
-                        : Colors.white)
-                  : ink,
-              fontSize: 12,
-              fontWeight: FontWeight.w900,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 19, color: active ? Colors.white : violet),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.fade,
+                softWrap: false,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: active
+                      ? (violet.computeLuminance() > .18
+                            ? Colors.black
+                            : Colors.white)
+                      : ink,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -613,10 +652,12 @@ class _PipStage extends StatelessWidget {
         fall * 1.59 -
         (big ? .23 * intensity * _motionBump(phase, .22, .30, .38) : 0.0);
     final entrance = intensity * (1 - _ease(phase, .12, .31));
-    final bubble = study ? phase > .55 && phase < .92 : true;
-    final reveal = study
+    final bubble = intensity == 0 || !study || (phase > .55 && phase < .92);
+    final reveal = intensity == 0
+        ? 1.0
+        : study
         ? _ease(phase, .55, .61) - _ease(phase, .86, .92)
-        : 1.0;
+        : _ease(phase, .18, .29);
     final speech = _pipLine(scene, personality);
     return SizedBox(
       width: 354,
@@ -682,6 +723,24 @@ class _PipStage extends StatelessWidget {
                   ),
                 ),
               ),
+            for (var i = 0; i < 4; i++)
+              Positioned(
+                left: 65.0 + i * 70,
+                top: 116.0 + (i.isEven ? -30 : 45),
+                child: Transform.rotate(
+                  angle: phase * (i.isEven ? 3 : -4),
+                  child: Opacity(
+                    opacity: intensity * _motionBump(phase, .12, .35, .78),
+                    child: Icon(
+                      Icons.auto_awesome_rounded,
+                      size: i.isEven ? 20 : 14,
+                      color: i.isEven
+                          ? const Color(0xFFE8A858)
+                          : const Color(0xFF9F5D8A),
+                    ),
+                  ),
+                ),
+              ),
           ],
           if (purchase)
             Positioned(
@@ -694,10 +753,10 @@ class _PipStage extends StatelessWidget {
             ),
           if (big)
             Positioned(
-              left: 265,
-              top: 172 + 35 * math.sin(phase * math.pi * 2),
+              left: 265 + 40 * (1 - _ease(phase, .08, .29)) * intensity,
+              top: 172 + 16 * math.sin(phase * math.pi * 2) * intensity,
               child: Transform.rotate(
-                angle: -.16,
+                angle: -.16 + .17 * math.sin(phase * math.pi * 4) * intensity,
                 child: const Icon(
                   Icons.receipt_long_rounded,
                   color: Color(0xFF9F5D8A),
@@ -911,7 +970,10 @@ class _PipRig extends StatelessWidget {
         : 0.0;
     final shh = study && phase > .61 && phase < .79;
     final happyEyes = scene == PipScene.pet && phase > .16 && phase < .72;
-    final blink = study && phase > .455 && phase < .48;
+    final blink =
+        !rest &&
+        !happyEyes &&
+        ((phase > .455 && phase < .485) || (phase > .865 && phase < .887));
     final shocked = scene == PipScene.bigPayment && phase > .15 && phase < .65;
     return SizedBox(
       width: 180,
@@ -959,30 +1021,8 @@ class _PipRig extends StatelessWidget {
           _part('cheek', 54, 91, 16, 10),
           _part('cheek', 110, 91, 16, 10),
           if (rest || happyEyes || blink) ...[
-            const Positioned(
-              left: 69,
-              top: 82,
-              child: Text(
-                '⌣',
-                style: TextStyle(
-                  color: Color(0xFF5F477D),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-            const Positioned(
-              left: 104,
-              top: 82,
-              child: Text(
-                '⌣',
-                style: TextStyle(
-                  color: Color(0xFF5F477D),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
+            Positioned(left: 69, top: 85, child: const _ClosedEye()),
+            Positioned(left: 104, top: 85, child: const _ClosedEye()),
           ] else ...[
             _part(
               'eye_left',
@@ -1040,6 +1080,20 @@ class _PipRig extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ClosedEye extends StatelessWidget {
+  const _ClosedEye();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 11,
+    height: 4,
+    decoration: BoxDecoration(
+      color: const Color(0xFF5F477D),
+      borderRadius: BorderRadius.circular(4),
+    ),
+  );
 }
 
 class _Books extends StatelessWidget {

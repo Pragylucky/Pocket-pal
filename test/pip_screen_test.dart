@@ -17,13 +17,13 @@ void main() {
       expect(tester.takeException(), isNull);
 
       for (final entry in <String, String>{
-        '♡ Pet': 'Pip feels loved',
-        '⌨ Study': 'Pip is studying',
-        '✦ Play': 'Pip is playing',
-        '☾ Rest': 'Pip is resting',
-        '₹ Money in': 'Pip is celebrating',
-        '₹ Paid': 'Pip waves goodbye',
-        '🧾 Big bill': 'Pip needs a second',
+        'Pet': 'Pip feels loved',
+        'Study': 'Pip is studying',
+        'Play': 'Pip is playing',
+        'Rest': 'Pip is resting',
+        'Money in': 'Pip is celebrating',
+        'Paid': 'Pip waves goodbye',
+        'Big bill': 'Pip needs a second',
       }.entries) {
         await tester.scrollUntilVisible(find.text(entry.key), 160);
         await tester.tap(find.text(entry.key));

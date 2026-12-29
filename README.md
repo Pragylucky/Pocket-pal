@@ -1,115 +1,102 @@
-# Pocket Pal
+<p align="center"><img src="docs/media/hero.svg" alt="Pocket Pal — spend with intention, keep it cute" width="100%"></p>
 
-A free, open-source, offline-first spending companion for Android and iOS. Built for students in India, but usable by anyone. No account, ads, loans, Pay Later, or paid core features.
+<p align="center">
+  <a href="https://github.com/Pragylucky/Pocket-pal/actions/workflows/verify.yml"><img src="https://github.com/Pragylucky/Pocket-pal/actions/workflows/verify.yml/badge.svg" alt="Android and iOS checks"></a>
+  <img src="https://img.shields.io/badge/price-free%20forever-ffe65b?labelColor=251630" alt="Free forever">
+  <img src="https://img.shields.io/badge/data-offline%20first-c6b5ff?labelColor=251630" alt="Offline first">
+  <img src="https://img.shields.io/badge/platform-Android%20%2B%20iOS-77e3b2?labelColor=251630" alt="Android and iOS">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-f98cc5?labelColor=251630" alt="MIT license"></a>
+</p>
 
-**Created and directed by [@Pragylucky](https://github.com/Pragylucky).** The product vision, student-first requirements, Pip's personality, and visual direction come from Pragylucky. Implementation is being developed collaboratively with Codex. See [CONTRIBUTORS.md](CONTRIBUTORS.md) for credits.
+<p align="center"><a href="#try-it-on-your-phone">Try the app</a> · <a href="#take-a-look">See the screens</a> · <a href="#meet-pip">Meet Pip</a> · <a href="#choose-your-vibe">Choose a vibe</a> · <a href="#build-it-yourself">Build it yourself</a></p>
 
-## Current status
+**Pocket Pal** is an open source spending companion built for Indian students and anyone who wants to know where their money went *and how it felt*. Log a purchase, rate it Worth it / Neutral / Regret, split a bill, and let Pip react. Your ledger stays on your device. No account, ads, loans, Pay Later, or charges.
 
-This repository contains an **early development build**, not a public release. It has a Flutter Android/iOS project, a local SQLite ledger, expense and income entry, a monthly budget and category limits, manual savings goals, expense editing with delete/undo, a Today view, optional post-purchase reflection with reason tags, local friend splits with equal/custom shares, editing and settlements, monthly insights, an interactive Pip studio, a first theme studio, manual ledger backup/restore, and an initial sourced Student Perks catalog. Pip has 257 [offline facts](docs/FACT_SOURCES.md) across five selectable topics that shuffle without repeating within the chosen topics across visits. More character reactions and facts are in development. Make a backup before testing with important financial records; backup/restore has not yet been exercised on physical Android and iOS devices.
+> [!IMPORTANT]
+> This is a **development build for testing**, not a finished public release. Use fictional data until you have tested backup and restore on your own phone. [What is finished and what still needs testing →](docs/STATUS.md)
 
-The approved visual and motion prototypes are being translated into native app components. Pip now uses bundled vector layers from the approved Figma design, with study, pet, play, rest, income, ordinary-payment, and big-payment reactions. Pip's face and coin also appear in the Android and iOS launcher icon. Expense reactions play after reflection closes. Cozy, Cheeky, and Focused personalities change Pip's dialogue and are stored locally. The animation is a work in progress and can be disabled by the operating system's reduced-motion setting.
+## Take a look
 
-Follow the [phone test guide](docs/PHONE_TEST.md) for a sample ledger with expected balances.
-See [build status and remaining release gates](docs/STATUS.md) for a current feature matrix.
+<table><tr>
+  <td align="center"><img src="docs/media/sticker-zine-today.png" alt="Sticker Zine Today with budget jar" width="260"><br><b>The everyday view</b></td>
+  <td align="center"><img src="docs/media/sticker-zine-insights.png" alt="Seven day chart and category limits" width="260"><br><b>Spending with context</b></td>
+  <td align="center"><img src="docs/media/sticker-zine-goals.png" alt="Savings goal and recent spending" width="260"><br><b>Goals and reflection</b></td>
+</tr></table>
 
-## Run locally
+The screenshots use fictional amounts. Sticker Zine's jar, chart, buttons, and expense amount pad animate in the app and respect reduced motion.
 
-1. Install [Flutter stable](https://docs.flutter.dev/install) and the Android or iOS development tools for your platform.
-2. Run `flutter pub get`.
-3. Run `flutter test`.
-4. Run `flutter run` with a connected device or simulator.
+## Meet Pip
 
-The initial project was generated with Flutter 3.50.3. Android and iOS folders are committed, but neither signed release build has been produced yet.
+<p align="center"><img src="docs/media/pip-motion-reference.gif" alt="Animated design reference showing Pip studying, celebrating income, and reacting to a big bill" width="350"></p>
 
-## Data rules
+Pip studies with a laptop and books, rolls its eyes, asks for quiet, celebrates money coming in, and topples over a big bill. Pet, Play, Rest, and ordinary purchase scenes are also in the app. Choose **Cozy**, **Cheeky**, or **Focused** dialogue, then shuffle through **257 offline facts** across five selectable topics. The GIF is the approved **motion reference**; the app renders Pip with native animated vector layers, not this GIF. [Fact sources →](docs/FACT_SOURCES.md)
 
-Read [Privacy and local data](PRIVACY.md) before using real records.
+<details><summary><b>What happens when I tap Pip?</b></summary>
 
-- All records are local in SQLite. Amounts are integer paise, never floating point.
-- Expenses and reflections have separate linked rows. Splits reference their source transaction and use exact paise shares.
-- The app does not ask for banking credentials, read SMS, or collect other apps' notifications. Android text sharing runs only when you explicitly choose Pocket Pal in a share sheet.
-- Theme JSON and ledger backup files are imported/exported only by explicit user action. Optional sync will also require explicit action when implemented.
+Open Pip Studio from Today. Tap **Pet**, **Study**, **Play**, **Rest**, **Money in**, **Paid**, or **Big bill** to replay a scene. An expense or income can also trigger a short reaction on Today. Turn off Pip on Today in the studio if you prefer a quieter home. System reduced motion and the theme motion setting stop continuous animation.
 
-## Everyday use
+</details>
 
-- On Today, tap Pip to visit the studio. The daily allowance divides your remaining monthly budget by the days left, including today.
-- Tap a recent purchase’s rating badge to reflect or change how it felt; the entry menu still has the same action.
-- In Pip studio, turn off **Show Pip on Today** for a quieter home screen. The top-bar Pip button stays available.
-- Tap the replay arrow beside **Add expense** to review and repeat a recent individual purchase. Saving creates a new entry.
-- The expense sheet defaults to today. Tap the date button to log an earlier purchase or correct an entry’s date.
-- New individual expenses reuse the category and payment method from your most recent individual purchase. You can change either before saving.
-- Sticker Zine uses an on-screen amount pad for expenses, income and budgets. Tap digits, decimal or backspace; its expense button shows the current category and payment method. Scroll below it to change those defaults, the date or the note before saving. Other themes use the device keyboard.
-- Copy payment text, then tap the paste icon by the expense amount to choose a detected rupee amount. Review the entry and save; no raw copied text is stored.
-- On Android, you can also use another app’s **Share → Pocket Pal** action for plain text containing a labelled rupee amount. Pocket Pal asks you to choose the amount, opens an editable expense form, and saves only after you confirm. iOS currently uses the manual and paste flow; no iOS share extension is included yet.
-- Money in also defaults to today and can be logged or corrected for an earlier date.
-- Open **All activity** to search notes, categories, payment methods and reason tags. Filter by income, expenses, splits or regret. Use the entry menu to correct income or rate a purchase.
-- Filter activity by month. Insights show each month's spending, income, budget progress, a comparison with the previous month and spending totals by reflection rating.
-- In Insights, set, edit or remove the budget for the displayed month independently of other months.
-- In Insights, open **Set category limits** to plan a separate amount for each spending category in the displayed month. Limits are optional and do not alter the overall monthly budget. The progress uses only your personal share of a split bill.
-- Repeat regret triggers combine the selected month with its preceding two months and show the actual personal spending for reasons tagged on at least two regretted purchases.
-- Under **Splits**, add friends, create a group and tap it to start a shared bill. Groups are reusable lists. Editing or removing one keeps existing bills and per-friend balances intact.
-- Shared bills can be logged and corrected for earlier dates. Updating a bill date changes the month used in spending totals and preserves its outstanding shares.
-- View or copy a bill's original per-person breakdown from its menu. Split and settlement history loads in batches, with older entries available on demand.
+## Choose your vibe
 
-## Backups
+There are **11 built in themes**, including quiet options and the bold Sticker Zine. Change color tokens, font scale, corners, spacing, and motion; import or export a validated theme JSON file offline.
 
-Tap **Backup & CSV** on Today to save or restore a JSON file. The file includes transactions, reflections, split balances, monthly and category budgets, savings goals, friends, groups, and settings. Restore shows a count preview and replaces the current local data only after confirmation. Import runs inside a SQLite transaction, so a failed validation or constraint check keeps the existing database. Backups are plain JSON and **not encrypted**; store them privately. This build exports version 4 backups up to 20 MB and accepts versions 1, 2 and 3. Version 1 has no saved groups, versions 1 and 2 have no category limits, and versions 1–3 have no savings goals. Older builds cannot import version 4.
+<details><summary><b>Open the theme drawer ✦</b></summary>
 
-## CSV import
+<table>
+  <tr><td align="center"><img src="docs/media/pocket-classic.png" alt="Pocket Classic theme" width="220"><br>Pocket Classic</td><td align="center"><img src="docs/media/moonlit-academy.png" alt="Moonlit Academy theme" width="220"><br>Moonlit Academy</td><td align="center"><img src="docs/media/candy-cloud.png" alt="Candy Cloud theme" width="220"><br>Candy Cloud</td></tr>
+  <tr><td align="center"><img src="docs/media/night-library.png" alt="Night Library theme" width="220"><br>Night Library</td><td align="center"><img src="docs/media/plain-clear.png" alt="Plain and Clear theme" width="220"><br>Plain &amp; Clear</td><td align="center"><img src="docs/media/ink-pop.png" alt="Ink Pop theme" width="220"><br>Ink Pop</td></tr>
+</table>
 
-Open **Backup & CSV → Import CSV** to preview a UTF-8 file before adding rows. Use the [example template](docs/pocket-pal-example.csv). Files support up to 5,000 entries and 1 MB. Use one line per entry with a local calendar date, a positive amount in rupees and a method of UPI, Cash, Card or Other. Leave income categories empty. For expenses use food, mess, travel, study, hostel, fees, shopping, bills or other.
+Theme files contain appearance settings only. [Token format and import rules →](docs/USAGE.md#themes)
 
-The preview skips matching date, kind, amount, category, method and note combinations within the file or in active individual entries. Give separate purchases distinct notes if they would otherwise match. CSV import adds individual entries only. Use JSON backups for splits, ratings and settings.
+</details>
 
-The spending report CSV includes personal expenses, income, split shares and reflections. Use it for spreadsheet analysis; its columns differ from the import template. It excludes settlements and removed entries. Use JSON to restore your complete ledger.
+## What you can do today
 
-## Student Perks
+| Tap into | What is there |
+| --- | --- |
+| **Capture** | Expense and income entry, UPI/card/cash categories, repeat purchase, explicit paste, Android text share, CSV import |
+| **Reflect** | Worth it / Neutral / Regret with reason tags and repeat trigger insights |
+| **Plan** | Monthly budget, category limits, daily allowance, manual savings goals |
+| **Split** | Unlimited local friend splits, groups, equal/custom shares, settlements |
+| **Explore** | Monthly insights and a sourced offline student perks catalog |
+| **Keep your data** | SQLite on device, JSON backup/restore, spending report CSV |
 
-The catalog has twelve links across food, travel, fashion, tech, and subscriptions. It is bundled offline, stores source and checked dates in SQLite, and marks entries older than 90 days for review. In Insights, browse available offers for a spending category. Opening a source page is optional and requires internet. See [the source register](docs/DEAL_SOURCES.md). There are no affiliate links or precise savings claims in the app.
+<details><summary><b>Privacy and policy choices</b></summary>
 
-## Savings goals
+Pocket Pal does **not** read SMS, monitor other apps' notifications, ask for banking credentials, or connect to bank accounts. Android sharing starts only when you choose Pocket Pal in a share sheet; you review the amount before saving. There is no iOS share extension yet. Backups are plain JSON and **not encrypted**. [Read the privacy notes →](PRIVACY.md)
 
-Savings goals have manually entered targets and progress. They do not move money or alter spending totals. Sticker Zine shows the first goal on Today; other themes link to Goals from Today.
+</details>
 
-## Themes
+## Try it on your phone
 
-Theme Studio includes eleven original presets, a visual palette editor, controls for font size, corner radius, spacing density, and motion intensity, and offline JSON import/export through the device file picker. Sticker Zine adds bold ink outlines, hard offset shadows, a dotted lilac canvas, a yellow budget card, tactile quick-stat tiles, an amount pad, an animated last-seven-days spending chart, category-limit meters, and a tappable money jar showing the percentage of budget left. The stats, chart and meters use personal spending, including only your share of split bills. Tap a day to see its total or a meter to edit limits. The jar has two moving liquid layers and bubbles; purchases and income trigger coin bursts, a header ticker scrolls, and main buttons press into their shadows. These animations respect reduced motion and the theme's motion setting. Its [Bricolage Grotesque font](https://github.com/google/fonts/tree/main/ofl/bricolagegrotesque) is bundled offline under the [SIL Open Font License](assets/fonts/OFL.txt). Theme JSON contains only appearance tokens and never includes ledger data. Font sizing combines the selected theme with the device's accessibility setting; customized corners and spacing reach the Today, Activity, Insights and Perks screens. Pip’s stage background, floor, speech bubble and action buttons also follow the active theme. Some individual character illustration colors stay fixed. Theme files are limited to 8 KB, use schema version 1, and reject missing or unknown fields, malformed colors, out-of-range values, and low-contrast text. New theme files may include an optional `visualStyle` token (`standard` or `sticker`); older files without it still import as standard themes.
+### Android
 
-```json
-{
-  "schemaVersion": 1,
-  "name": "My theme",
-  "tokens": {
-    "colors": {
-      "background": "#FAF6F2",
-      "surface": "#FFFFFF",
-      "ink": "#30263E",
-      "accent": "#7051B5",
-      "soft": "#EDE4FA",
-      "muted": "#766D7C"
-    },
-    "fontScale": 1.0,
-    "cornerRadius": 24.0,
-    "spacingDensity": 1.0,
-    "motionScale": 1.0
-  }
-}
+1. Open the [latest Android build run](https://github.com/Pragylucky/Pocket-pal/actions/workflows/verify.yml?query=branch%3Amain) and choose a run with a green check.
+2. Download its **pocket-pal-debug-apk** artifact, unzip it, and install `app-debug.apk` on your Android phone. GitHub artifacts expire after **7 days**; choose the newest successful run.
+3. Follow the [phone test script](docs/PHONE_TEST.md) with fictional data. A debug APK is for testing; signed public releases will be published separately.
+
+If Android refuses to update a previous debug build, **export your backup before uninstalling**. Debug builds from different machines may have different signing keys.
+
+### iPhone
+
+The repository's CI verifies an **iOS simulator build**. To test on a physical iPhone, use a Mac with Xcode and your own Apple signing setup, then run the Flutter project on that device. There is no installable iPhone build or TestFlight link yet. [Release steps →](docs/RELEASE.md)
+
+## Build it yourself
+
+Use Flutter **3.50.3** (the version used in CI), Android development tools for Android, and Xcode on a Mac for iOS.
+
+```sh
+flutter pub get
+flutter test
+flutter run
 ```
 
-## Roadmap
+The full setup, backup, CSV, and theme details are in the [usage guide](docs/USAGE.md). The [build status](docs/STATUS.md) lists the remaining physical device and release checks.
 
-1. Test saved groups and activity search with large ledgers on physical devices.
-2. Expand insights, theme tokens, Pip personalities and motion controls.
-3. Add sourced offline facts, verified student deals and more import formats.
-4. Test accessibility, performance, migrations, and release builds on real Android and iOS devices.
+## Make it better
 
-GitHub Actions compiles a **debug APK artifact** for development testing. Android release builds now require the owner’s private signing key; see the [release checklist](docs/RELEASE.md). A signed release APK will be provided as a GitHub release asset when Android testing is complete. iOS distribution requires a separate Apple-supported route; an APK cannot install on iPhone.
+Created and directed by **[@Pragylucky](https://github.com/Pragylucky)**: the product vision, student needs, Pip, and visual direction. Built collaboratively with Codex. [Credits →](CONTRIBUTORS.md)
 
-## Contributing
-
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy, design, and content rules.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+Issues and pull requests are welcome for bugs, accessibility, motion polish, themes, and sourced student perks. Read [CONTRIBUTING.md](CONTRIBUTING.md) before sending a PR. This project is [MIT licensed](LICENSE) and the core tracker will stay free for everyone.

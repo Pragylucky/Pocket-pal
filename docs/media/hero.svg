@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-label="Pocket Pal: spend with intention, keep it cute">
+  <defs>
+    <pattern id="dots" width="27" height="27" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.7" fill="#8b70ca" opacity=".32"/></pattern>
+  </defs>
+  <rect width="1200" height="400" rx="32" fill="#c6b5ff"/>
+  <rect width="1200" height="400" rx="32" fill="url(#dots)"/>
+  <g transform="translate(48 43)">
+    <rect x="9" y="10" width="1050" height="292" rx="34" fill="#251630"/>
+    <rect width="1050" height="292" rx="34" fill="#fff9f7" stroke="#251630" stroke-width="5"/>
+    <text x="52" y="91" fill="#251630" font-family="Arial, sans-serif" font-size="56" font-weight="900" letter-spacing="-3">pocket pal</text>
+    <text x="54" y="137" fill="#8a0d52" font-family="Arial, sans-serif" font-size="19" font-weight="800" letter-spacing="2">YOUR MONEY HAS A LITTLE ROOMMATE</text>
+    <text x="54" y="196" fill="#251630" font-family="Arial, sans-serif" font-size="28" font-weight="800">Spend with intention. Keep it cute.</text>
+    <rect x="51" y="224" width="181" height="38" rx="19" fill="#ffe65b" stroke="#251630" stroke-width="3"/>
+    <text x="70" y="249" fill="#251630" font-family="Arial, sans-serif" font-size="16" font-weight="800">FREE FOREVER</text>
+  </g>
+  <g transform="translate(867 52)">
+    <ellipse cx="112" cy="259" rx="92" ry="22" fill="#a88ce6" opacity=".6"/>
+    <path d="M36 96L45 34L77 66Q114 50 153 67L186 33L191 98Q214 130 197 193Q180 256 110 258Q37 255 20 195Q5 132 36 96Z" fill="#c5b4f5" stroke="#806bbb" stroke-width="6"/>
+    <path d="M47 84L51 51L69 73M167 73L181 51L184 84" fill="#8873bd"/>
+    <ellipse cx="84" cy="149" rx="7" ry="10" fill="#3c2c58"/><ellipse cx="143" cy="149" rx="7" ry="10" fill="#3c2c58"/>
+    <ellipse cx="57" cy="174" rx="13" ry="7" fill="#efa4bc"/><ellipse cx="172" cy="174" rx="13" ry="7" fill="#efa4bc"/>
+    <path d="M104 177Q114 187 124 177" fill="none" stroke="#3c2c58" stroke-linecap="round" stroke-width="4"/>
+    <path d="M38 213Q16 210 10 192M183 213Q206 210 212 192" fill="none" stroke="#9d89d8" stroke-linecap="round" stroke-width="16"/>
+  </g>
+  <path d="M1136 37l7 19 19 7-19 7-7 19-7-19-19-7 19-7z" fill="#ff4cac" stroke="#251630" stroke-width="4"/>
+  <path d="M809 302l7 19 19 7-19 7-7 19-7-19-19-7 19-7z" fill="#ffdf55" stroke="#251630" stroke-width="4"/>
+</svg>
