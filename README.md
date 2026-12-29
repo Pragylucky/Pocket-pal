@@ -11,6 +11,7 @@ This repository contains an **early development build**, not a public release. I
 The approved visual and motion prototypes are being translated into native app components. Pip now uses bundled vector layers from the approved Figma design, with study, pet, play, rest, income, ordinary-payment, and big-payment reactions. Pip's face and coin also appear in the Android and iOS launcher icon. Expense reactions play after reflection closes. Cozy, Cheeky, and Focused personalities change Pip's dialogue and are stored locally. The animation is a work in progress and can be disabled by the operating system's reduced-motion setting.
 
 Follow the [phone test guide](docs/PHONE_TEST.md) for a sample ledger with expected balances.
+See [build status and remaining release gates](docs/STATUS.md) for a current feature matrix.
 
 ## Run locally
 
